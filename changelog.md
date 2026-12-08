@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.10.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.9.3...v1.10.0) (2026-12-08)
+
+
+### Added
+
+* **expiry:** show expiration date and weekday highlight ([7cd2787](https://github.com/kamilpopowicz/PasswordMonitor/commit/7cd2787d9dd143d3fa516b91bcad59319d85581c))
+
+
+### Fixed
+
+* **menubar:** fix popover gap, outer frame, and checking flicker ([#68](https://github.com/kamilpopowicz/PasswordMonitor/issues/68)) ([4b8290b](https://github.com/kamilpopowicz/PasswordMonitor/commit/4b8290b9d0a43f3919952cb24ad9342dc9c10b72))
+
+
+### Maintenance
+
+* **release:** automate versioning with Release Please ([d2bbfe7](https://github.com/kamilpopowicz/PasswordMonitor/commit/d2bbfe77c0973f07d4f6ae84e74eee504519c5c6))
+
+## Changelog
+
 All notable changes to this project will be documented in this file.
 
 ## Unreleased
