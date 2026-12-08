@@ -1604,4 +1604,13 @@ final class PasswordMonitorCoreTests: XCTestCase {
             )
         )
     }
+
+    func testKeychainHelpSheetMetricsFitInsidePasswordChangeWindow() {
+        XCTAssertLessThan(PMLayout.passwordKeychainHelpMinWidth, PMLayout.passwordChangeWindowMinWidth)
+        XCTAssertLessThan(PMLayout.passwordKeychainHelpMinWidth, PMLayout.windowContentMinWidth)
+
+        let innerContentWidth = PMLayout.passwordKeychainHelpMinWidth - (PMLayout.windowPanelInset * 2) - (PMLayout.contentPadding * 2)
+        XCTAssertGreaterThanOrEqual(innerContentWidth, 400)
+        XCTAssertGreaterThan(PMLayout.passwordKeychainHelpMinHeight, 0)
+    }
 }
