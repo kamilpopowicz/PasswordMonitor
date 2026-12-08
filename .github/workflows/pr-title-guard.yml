@@ -1,0 +1,29 @@
+name: PR Title Guard
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+jobs:
+  validate-title:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.draft == false
+    steps:
+      - name: Validate PR Title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          REGEX='^(feat|fix|chore|docs|refactor|perf|test|ci|build|style)(\([a-zA-Z0-9._/-]+\))?!?: .+'
+          if [[ ! "${PR_TITLE}" =~ ${REGEX} ]]; then
+            echo "::error::Invalid PR title: '${PR_TITLE}'"
+            echo "PR titles must follow Conventional Commits format so Release Please can generate releases correctly."
+            echo "Allowed types: feat, fix, chore, docs, refactor, perf, test, ci, build, style"
+            echo "Examples:"
+            echo "  feat: add dark mode support"
+            echo "  fix(keychain): resolve memory leak on background fetch"
+            echo "  chore: bump dependencies"
+            echo "  feat!: breaking change in configuration"
+            exit 1
+          fi
+          echo "PR title matches Conventional Commits format."
