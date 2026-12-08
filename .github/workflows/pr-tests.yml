@@ -1,0 +1,21 @@
+name: PR Tests
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  test:
+    name: Run PR Tests
+    runs-on: macos-latest
+    if: github.event.pull_request.draft == false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Theme Guard
+        run: python3 scripts/check_theme_guard.py
+
+      - name: Run PasswordMonitorCore tests
+        run: xcodebuild test -project PasswordMonitor.xcodeproj -scheme PasswordMonitorCore -destination 'platform=macOS' -derivedDataPath /private/tmp/PasswordMonitorPRDerivedData CODE_SIGNING_ALLOWED=NO ENABLE_PREVIEWS=NO

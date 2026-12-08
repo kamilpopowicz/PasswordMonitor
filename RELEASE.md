@@ -14,7 +14,8 @@ Version configuration is unified across all targets:
 
 - All pull requests targeting `main` must adhere to Conventional Commits (e.g., `feat: ...`, `fix: ...`, `chore: ...`).
 - The `PR Title Guard` workflow (`pr-title-guard.yml`) validates PR titles on creation, editing, and synchronization for non-draft PRs.
-- This ensures Release Please can correctly determine SemVer version bumps and curate changelog sections.
+- The `PR Tests` workflow (`pr-tests.yml`) runs Theme Guard checks (`python3 scripts/check_theme_guard.py`) and PasswordMonitorCore unit tests on non-draft PRs.
+- This ensures code quality, theme consistency, and that Release Please can correctly determine SemVer version bumps and curate changelog sections.
 
 ## Release Please Flow
 
@@ -24,7 +25,7 @@ Version configuration is unified across all targets:
    - Version bump in `.release-please-manifest.json`,
    - Updated release notes in `changelog.md`.
 3. When the maintainer merges the Release PR into `main`:
-   - Release Please tags the repository (e.g. `v1.9.4`) and creates a draft GitHub Release.
+   - Release Please creates the git tag immediately (via `force-tag-creation: true`) while keeping the GitHub Release in draft status until assets are attached.
    - Release Please triggers `.github/workflows/release.yml` passing `release_version` and `urgency`.
 
 ## Build and Release Signing Pipeline
