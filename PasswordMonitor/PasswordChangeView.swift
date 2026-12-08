@@ -110,6 +110,7 @@ struct PasswordChangeView: View {
         .sheet(isPresented: $isKeychainHelpPresented) {
             KeychainSyncHelpSheet(onClose: { isKeychainHelpPresented = false })
                 .pmWindowBackground()
+                .applyPreferredColorScheme(PMTheme.preferredColorSchemeFromDefaults)
         }
         .onChange(of: model.currentPassword) {
             model.resetResultIfNeeded()
@@ -626,28 +627,39 @@ private struct KeychainSyncHelpSheet: View {
     let onClose: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PMLayout.sectionSpacing) {
-            Text(PasswordChangeCopy.keychainHelpTitle)
-                .font(.title3.weight(.semibold))
-                .foregroundColor(PMTheme.textPrimary)
-                .pmMultilineText()
+        PMWindowPanelContainer {
+            VStack(alignment: .leading, spacing: PMLayout.sectionSpacing) {
+                Text(PasswordChangeCopy.keychainHelpTitle)
+                    .font(.title3.weight(.semibold))
+                    .foregroundColor(PMTheme.textPrimary)
+                    .pmMultilineText()
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(PasswordChangeCopy.keychainHelpSummary)
+                Text(PasswordChangeCopy.keychainHelpSummary)
+                    .font(.subheadline)
+                    .foregroundColor(PMTheme.textSecondary)
+                    .pmMultilineText()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: PMLayout.compactSpacing) {
+                    Text(PasswordChangeCopy.keychainHelpStep1Numbered)
+                        .pmMultilineText()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(PasswordChangeCopy.keychainHelpStep2Numbered)
+                        .pmMultilineText()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(PasswordChangeCopy.keychainHelpStep3Numbered)
+                        .pmMultilineText()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(PasswordChangeCopy.keychainHelpStep4Numbered)
+                        .pmMultilineText()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 .font(.subheadline)
-                .foregroundColor(PMTheme.textSecondary)
-                .pmMultilineText()
+                .foregroundColor(PMTheme.textPrimary)
 
-            VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
-                Text(PasswordChangeCopy.keychainHelpStep1Numbered)
-                Text(PasswordChangeCopy.keychainHelpStep2Numbered)
-                Text(PasswordChangeCopy.keychainHelpStep3Numbered)
-                Text(PasswordChangeCopy.keychainHelpStep4Numbered)
-            }
-            .font(.subheadline)
-            .foregroundColor(PMTheme.textPrimary)
-            .pmMultilineText()
+                Spacer(minLength: PMLayout.zeroMinLength)
 
-            PMWindowActionBar {
                 PMAdaptiveActionRow(verticalAlignment: .center, spacing: PMLayout.compactSpacing) {
                     Button(PasswordChangeCopy.openSystemSettings) {
                         PasswordChangeHelper.openSystemPasswordSettings()
@@ -661,11 +673,16 @@ private struct KeychainSyncHelpSheet: View {
                     }
                     .pmButton(role: .primary)
                 }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, PMLayout.sectionSpacing)
             }
+            .padding(PMLayout.contentPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(PMLayout.windowContentHorizontalPadding)
         .frame(
             minWidth: PMLayout.passwordKeychainHelpMinWidth,
+            idealWidth: PMLayout.passwordKeychainHelpMinWidth,
+            maxWidth: PMLayout.passwordKeychainHelpMinWidth,
             minHeight: PMLayout.passwordKeychainHelpMinHeight
         )
     }

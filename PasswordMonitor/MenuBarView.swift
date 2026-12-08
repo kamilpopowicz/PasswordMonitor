@@ -14,6 +14,7 @@ import Combine
 struct MenuBarView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var themeManager: ThemeManager
+    @EnvironmentObject var languageSettings: LanguageSettings
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
 
@@ -71,7 +72,6 @@ struct MenuBarView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .pmMenuBarPanel()
-        .background(PMMenuBarWindowConfigurator())
         .onAppear {
             refreshPasswordStatus(reason: .menuOpen, shouldCheckNotification: true)
             Task {
@@ -80,20 +80,52 @@ struct MenuBarView: View {
         }
     }
 
+    @ViewBuilder
+    private var checkingBadge: some View {
+        if isChecking {
+            HStack(spacing: PMLayout.microSpacing) {
+                ProgressView()
+                    .controlSize(.mini)
+                Text(LanguageSettings.localizedString("menu_checking_now"))
+                    .font(.caption2)
+                    .foregroundColor(PMTheme.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(PMLayout.menuButtonMinimumScale)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
     private var statusBlock: some View {
         VStack(alignment: .leading, spacing: PMLayout.compactSpacing) {
             if let info = notificationManager.latestPasswordInfo {
                 let daysRemaining = info.currentDaysUntilExpiration
 
-                Text(LanguageSettings.localizedString("menu_password_expires_title"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(PMTheme.textSecondary)
-                    .pmMultilineText()
+                HStack(alignment: .center, spacing: PMLayout.compactSpacing) {
+                    Text(LanguageSettings.localizedString("menu_password_expires_title"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(PMTheme.textSecondary)
+                        .lineLimit(1)
 
-                Text(LanguageSettings.localizedString("days_remaining %lld", daysRemaining))
-                    .font(.system(size: PMLayout.menuStatusNumberSize, weight: .semibold, design: .rounded))
-                    .foregroundColor(daysRemaining <= 7 ? PMTheme.danger : PMTheme.success)
-                    .pmMultilineText()
+                    Spacer(minLength: PMLayout.zeroMinLength)
+
+                    checkingBadge
+                }
+
+                VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
+                    Text(menuBarCountdownText(for: info.expiryDate))
+                        .font(.system(size: PMLayout.menuStatusNumberSize, weight: .semibold, design: .rounded))
+                        .foregroundColor(daysRemaining <= 7 ? PMTheme.danger : PMTheme.success)
+                        .pmMultilineText()
+
+                    PMExpiryDateLineView(
+                        display: PasswordExpirationMath.expirationDisplay(
+                            for: info.expiryDate,
+                            locale: languageSettings.locale
+                        ),
+                        alignment: .leading
+                    )
+                }
 
                 Divider()
 
@@ -114,10 +146,16 @@ struct MenuBarView: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
-                    Text(LanguageSettings.localizedString("menu_check_status"))
-                        .font(.headline)
-                        .foregroundColor(PMTheme.textSecondary)
-                        .pmMultilineText()
+                    HStack(alignment: .center, spacing: PMLayout.compactSpacing) {
+                        Text(LanguageSettings.localizedString("menu_check_status"))
+                            .font(.headline)
+                            .foregroundColor(PMTheme.textSecondary)
+                            .lineLimit(1)
+
+                        Spacer(minLength: PMLayout.zeroMinLength)
+
+                        checkingBadge
+                    }
 
                     if notificationManager.hasPerformedRefresh && !notificationManager.isDomainAvailable {
                         Text(LanguageSettings.localizedString("menu_domain_warning"))
@@ -125,17 +163,6 @@ struct MenuBarView: View {
                             .foregroundColor(PMTheme.danger)
                             .pmMultilineText()
                     }
-                }
-            }
-
-            if isChecking {
-                HStack(spacing: PMLayout.compactSpacing) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text(LanguageSettings.localizedString("menu_checking_now"))
-                        .font(.caption)
-                        .foregroundColor(PMTheme.textSecondary)
-                        .pmMultilineText()
                 }
             }
         }
@@ -151,6 +178,17 @@ struct MenuBarView: View {
         openWindow(id: id)
         dismiss()
         appState.presentWindow(id: id)
+    }
+
+    private func menuBarCountdownText(for expiryDate: Date) -> String {
+        switch PasswordExpirationMath.menuBarRemainingUnit(until: expiryDate) {
+        case .days(let days):
+            return LanguageSettings.localizedString("days_remaining %lld", days)
+        case .hours(let hours):
+            return LanguageSettings.localizedString("unit_hour %lld", hours)
+        case .minutes(let minutes):
+            return LanguageSettings.localizedString("unit_minute %lld", minutes)
+        }
     }
 
     private var helperStatusRow: some View {

@@ -1659,4 +1659,161 @@ final class PasswordMonitorCoreTests: XCTestCase {
             .awaitingNetworkDrivesConfiguration
         )
     }
+    func testWeekendExpiryWindowBoundaries() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        func makeDate(year: Int = 2026, month: Int = 9, day: Int, hour: Int, minute: Int, second: Int = 0) -> Date {
+            var comps = DateComponents()
+            comps.year = year
+            comps.month = month
+            comps.day = day
+            comps.hour = hour
+            comps.minute = minute
+            comps.second = second
+            comps.timeZone = calendar.timeZone
+            return calendar.date(from: comps)!
+        }
+
+        // 2026-09-10 is Thursday, 11 is Friday, 12 is Saturday, 13 is Sunday, 14 is Monday, 15 is Tuesday.
+        XCTAssertFalse(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 10, hour: 11, minute: 22), calendar: calendar))
+        XCTAssertFalse(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 11, hour: 15, minute: 59), calendar: calendar))
+        XCTAssertTrue(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 11, hour: 16, minute: 0, second: 0), calendar: calendar))
+        XCTAssertTrue(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 11, hour: 23, minute: 59), calendar: calendar))
+        XCTAssertTrue(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 12, hour: 12, minute: 0), calendar: calendar))
+        XCTAssertTrue(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 13, hour: 12, minute: 0), calendar: calendar))
+        XCTAssertTrue(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 14, hour: 7, minute: 59), calendar: calendar))
+        XCTAssertTrue(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 14, hour: 8, minute: 0, second: 0), calendar: calendar))
+        XCTAssertFalse(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 14, hour: 8, minute: 0, second: 1), calendar: calendar))
+        XCTAssertFalse(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 14, hour: 8, minute: 1), calendar: calendar))
+        XCTAssertFalse(PasswordExpirationMath.isWeekendExpiryWindow(makeDate(day: 15, hour: 7, minute: 0), calendar: calendar))
+    }
+
+    func testExpirationDisplayFormattingPolishAndEnglish() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        func makeDate(year: Int = 2026, month: Int = 9, day: Int, hour: Int, minute: Int, second: Int = 0) -> Date {
+            var comps = DateComponents()
+            comps.year = year
+            comps.month = month
+            comps.day = day
+            comps.hour = hour
+            comps.minute = minute
+            comps.second = second
+            comps.timeZone = calendar.timeZone
+            return calendar.date(from: comps)!
+        }
+
+        let thursdayDate = makeDate(day: 10, hour: 11, minute: 22)
+        let fridayDate = makeDate(day: 11, hour: 17, minute: 30)
+
+        // Polish (pl_PL) Thursday
+        let plThursday = PasswordExpirationMath.expirationDisplay(
+            for: thursdayDate,
+            locale: Locale(identifier: "pl_PL"),
+            calendar: calendar
+        )
+        XCTAssertEqual(plThursday.weekdayText, "Czwartek")
+        XCTAssertEqual(plThursday.dateTimeText, "10 wrz 2026, 11:22")
+        XCTAssertFalse(plThursday.isWeekendWindow)
+
+        // Polish (pl_PL) Friday 17:30 (in weekend window)
+        let plFriday = PasswordExpirationMath.expirationDisplay(
+            for: fridayDate,
+            locale: Locale(identifier: "pl_PL"),
+            calendar: calendar
+        )
+        XCTAssertEqual(plFriday.weekdayText, "Piątek")
+        XCTAssertEqual(plFriday.dateTimeText, "11 wrz 2026, 17:30")
+        XCTAssertTrue(plFriday.isWeekendWindow)
+
+        // English (en_US) Thursday
+        let enThursday = PasswordExpirationMath.expirationDisplay(
+            for: thursdayDate,
+            locale: Locale(identifier: "en_US"),
+            calendar: calendar
+        )
+        XCTAssertEqual(enThursday.weekdayText, "Thursday")
+        XCTAssertEqual(enThursday.dateTimeText, "Sep 10, 2026, 11:22")
+        XCTAssertFalse(enThursday.isWeekendWindow)
+    }
+
+    func testMenuBarRemainingUnitThresholds() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = Date(timeIntervalSince1970: 1_000_000)
+
+        // 11 days remaining
+        let expiry11Days = now.addingTimeInterval(11 * 86400)
+        XCTAssertEqual(
+            PasswordExpirationMath.menuBarRemainingUnit(until: expiry11Days, from: now, calendar: calendar),
+            .days(11)
+        )
+
+        // 25 hours remaining -> days(1)
+        let expiry25Hours = now.addingTimeInterval(25 * 3600)
+        XCTAssertEqual(
+            PasswordExpirationMath.menuBarRemainingUnit(until: expiry25Hours, from: now, calendar: calendar),
+            .days(1)
+        )
+
+        // 14 hours remaining -> hours(14)
+        let expiry14Hours = now.addingTimeInterval(14 * 3600)
+        XCTAssertEqual(
+            PasswordExpirationMath.menuBarRemainingUnit(until: expiry14Hours, from: now, calendar: calendar),
+            .hours(14)
+        )
+
+        // 65 minutes remaining -> hours(1)
+        let expiry65Minutes = now.addingTimeInterval(65 * 60)
+        XCTAssertEqual(
+            PasswordExpirationMath.menuBarRemainingUnit(until: expiry65Minutes, from: now, calendar: calendar),
+            .hours(1)
+        )
+
+        // 45 minutes remaining -> minutes(45)
+        let expiry45Minutes = now.addingTimeInterval(45 * 60)
+        XCTAssertEqual(
+            PasswordExpirationMath.menuBarRemainingUnit(until: expiry45Minutes, from: now, calendar: calendar),
+            .minutes(45)
+        )
+
+        // 20 seconds remaining -> minutes(1)
+        let expiry20Seconds = now.addingTimeInterval(20)
+        XCTAssertEqual(
+            PasswordExpirationMath.menuBarRemainingUnit(until: expiry20Seconds, from: now, calendar: calendar),
+            .minutes(1)
+        )
+
+        // Expired 2 days ago -> days(-2)
+        let expired2Days = now.addingTimeInterval(-2 * 86400)
+        XCTAssertEqual(
+            PasswordExpirationMath.menuBarRemainingUnit(until: expired2Days, from: now, calendar: calendar),
+            .days(-2)
+        )
+    }
+
+    func testResolvedAppLocale() {
+        let testDefaults = UserDefaults(suiteName: "popo.PasswordMonitor.ResolvedLocaleTests")!
+        defer {
+            testDefaults.removePersistentDomain(forName: "popo.PasswordMonitor.ResolvedLocaleTests")
+        }
+
+        testDefaults.set("pl", forKey: "appLanguage")
+        XCTAssertEqual(PasswordExpirationMath.resolvedAppLocale(userDefaults: testDefaults), Locale(identifier: "pl_PL"))
+
+        testDefaults.set("en", forKey: "appLanguage")
+        XCTAssertEqual(PasswordExpirationMath.resolvedAppLocale(userDefaults: testDefaults), Locale(identifier: "en_US"))
+
+        testDefaults.removeObject(forKey: "appLanguage")
+        XCTAssertEqual(PasswordExpirationMath.resolvedAppLocale(userDefaults: testDefaults), Locale.current)
+    func testKeychainHelpSheetMetricsFitInsidePasswordChangeWindow() {
+        XCTAssertLessThan(PMLayout.passwordKeychainHelpMinWidth, PMLayout.passwordChangeWindowMinWidth)
+        XCTAssertLessThan(PMLayout.passwordKeychainHelpMinWidth, PMLayout.windowContentMinWidth)
+
+        let innerContentWidth = PMLayout.passwordKeychainHelpMinWidth - (PMLayout.windowPanelInset * 2) - (PMLayout.contentPadding * 2)
+        XCTAssertGreaterThanOrEqual(innerContentWidth, 400)
+        XCTAssertGreaterThan(PMLayout.passwordKeychainHelpMinHeight, 0)
+    }
 }

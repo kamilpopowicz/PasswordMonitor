@@ -6,6 +6,14 @@ on:
       release_version:
         description: "Release version without the v prefix, for example 1.8.0"
         required: true
+      urgency:
+        description: "Update manifest urgency"
+        required: false
+        default: "normal"
+        type: choice
+        options:
+          - normal
+          - critical
   push:
     tags:
       - "v*"
@@ -19,6 +27,7 @@ jobs:
     outputs:
       release_version: ${{ steps.version.outputs.release_version }}
       tag_name: ${{ steps.version.outputs.tag_name }}
+      urgency: ${{ steps.version.outputs.urgency }}
     env:
       REPO: kamilpopowicz/PasswordMonitor
       APP_SCHEME: PasswordMonitor
@@ -61,8 +70,17 @@ jobs:
             exit 1
           fi
 
+          IFS=. read -r major minor patch <<< "${RELEASE_VERSION}"
+          if ! [[ "${major}" =~ ^[0-9]+$ && "${minor}" =~ ^[0-9]+$ && "${patch}" =~ ^[0-9]+$ ]]; then
+            echo "Invalid SemVer version: ${RELEASE_VERSION}"
+            exit 1
+          fi
+          BUILD_NUMBER=$(( major * 10000 + minor * 100 + patch ))
+
           echo "release_version=${RELEASE_VERSION}" >> "${GITHUB_OUTPUT}"
           echo "tag_name=${TAG_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "build_number=${BUILD_NUMBER}" >> "${GITHUB_OUTPUT}"
+          echo "urgency=${{ inputs.urgency || 'normal' }}" >> "${GITHUB_OUTPUT}"
 
       - name: Run tests
         run: xcodebuild test -project PasswordMonitor.xcodeproj -scheme "${CORE_SCHEME}" -destination 'platform=macOS' -derivedDataPath /private/tmp/PasswordMonitorDerivedData CODE_SIGNING_ALLOWED=NO ENABLE_PREVIEWS=NO
@@ -76,6 +94,7 @@ jobs:
             -configuration Release \
             -destination 'platform=macOS' \
             -derivedDataPath /private/tmp/PasswordMonitorReleaseDerivedData \
+            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build_number }}" \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Ad hoc sign app bundle
@@ -101,16 +120,33 @@ jobs:
           ditto -c -k --keepParent "${APP_PATH}" "${ZIP_PATH}"
           shasum -a 256 "${ZIP_PATH}" | awk '{print $1}' > "${HASH_PATH}"
 
-          awk -v release="## PasswordMonitor ${{ steps.version.outputs.release_version }}" '
-            $0 == release { capture=1; next }
-            capture && /^##[[:space:]]/ { exit }
-            capture { print }
-          ' changelog.md > "${NOTES_PATH}"
+          python3 - "${{ steps.version.outputs.release_version }}" changelog.md "${NOTES_PATH}" <<'PY'
+          import re
+          import sys
 
-          if [[ ! -s "${NOTES_PATH}" ]]; then
-            echo "Release notes are empty for ${{ steps.version.outputs.release_version }}."
-            exit 1
-          fi
+          ver, changelog_path, notes_path = sys.argv[1], sys.argv[2], sys.argv[3]
+          escaped = re.escape(ver)
+          heading_re = re.compile(
+              rf"^##\s+(?:\[{escaped}\]|{escaped}(?:\s|$)|PasswordMonitor\s+{escaped}(?:\s|$))"
+          )
+          lines = open(changelog_path, encoding="utf-8").read().splitlines()
+          captured = []
+          capturing = False
+          for line in lines:
+              if not capturing:
+                  if heading_re.match(line):
+                      capturing = True
+                  continue
+              if line.startswith("## "):
+                  break
+              captured.append(line)
+
+          content = "\n".join(captured).strip()
+          if not content:
+              sys.exit(f"Release notes are empty for {ver}.")
+          with open(notes_path, "w", encoding="utf-8") as fh:
+              fh.write(content + "\n")
+          PY
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
@@ -162,6 +198,7 @@ jobs:
             --bundle-id popo.PasswordMonitor \
             --sha256 "$(cat "${HASH_PATH}")" \
             --key-id "${UPDATE_MANIFEST_KEY_ID}" \
+            --urgency "${{ needs.build.outputs.urgency }}" \
             --output "${MANIFEST_PATH}"
 
           if [[ ! -s "${MANIFEST_PATH}" ]]; then
@@ -183,23 +220,36 @@ jobs:
           TAG_NAME="${{ needs.build.outputs.tag_name }}"
           RELEASE_TITLE="PasswordMonitor ${TAG_NAME#v}"
 
-          if gh release view "${TAG_NAME}" --repo "${REPO}" >/dev/null 2>&1; then
-            gh release edit "${TAG_NAME}" \
-              --repo "${REPO}" \
-              --title "${RELEASE_TITLE}" \
-              --notes-file "${NOTES_PATH}" \
-              --verify-tag
+          RELEASE_ID="$(gh api "repos/${REPO}/releases?per_page=30" --jq ".[] | select(.tag_name == \"${TAG_NAME}\") | .id" | head -n 1)"
+
+          if [[ -n "${RELEASE_ID}" ]]; then
+            existing_assets="$(gh api "repos/${REPO}/releases/${RELEASE_ID}/assets" --jq '.[] | "\(.id) \(.name)"')"
+            for asset_path in "${ZIP_PATH}" "${HASH_PATH}" "${MANIFEST_PATH}"; do
+              asset_name="$(basename "${asset_path}")"
+              old_asset_id="$(awk -v target="${asset_name}" '$2 == target { print $1; exit }' <<< "${existing_assets}")"
+              if [[ -n "${old_asset_id}" ]]; then
+                gh api -X DELETE "repos/${REPO}/releases/assets/${old_asset_id}"
+              fi
+              curl -fsSL \
+                -X POST \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "Accept: application/vnd.github+json" \
+                -H "Content-Type: application/octet-stream" \
+                --data-binary "@${asset_path}" \
+                "https://uploads.github.com/repos/${REPO}/releases/${RELEASE_ID}/assets?name=${asset_name}" >/dev/null
+            done
+
+            gh api -X PATCH "repos/${REPO}/releases/${RELEASE_ID}" \
+              -f name="${RELEASE_TITLE}" \
+              -F "body=@${NOTES_PATH}" \
+              -F draft=false >/dev/null
           else
             gh release create "${TAG_NAME}" \
+              "${ZIP_PATH}" \
+              "${HASH_PATH}" \
+              "${MANIFEST_PATH}" \
               --repo "${REPO}" \
               --title "${RELEASE_TITLE}" \
               --notes-file "${NOTES_PATH}" \
               --verify-tag
           fi
-
-          gh release upload "${TAG_NAME}" \
-            --repo "${REPO}" \
-            --clobber \
-            "${ZIP_PATH}" \
-            "${HASH_PATH}" \
-            "${MANIFEST_PATH}"

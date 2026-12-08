@@ -211,6 +211,14 @@ private struct AlertContentView: View {
                 }
                 .onAppear { startTimer() }
                 .onDisappear { stopTimer() }
+
+                PMExpiryDateLineView(
+                    display: PasswordExpirationMath.expirationDisplay(
+                        for: expirationDate,
+                        locale: PasswordExpirationMath.resolvedAppLocale()
+                    ),
+                    alignment: .center
+                )
             }
             .padding(.vertical, PMLayout.alertTimerVerticalPadding)
             .padding(.horizontal, PMLayout.alertTimerHorizontalPadding)
@@ -312,14 +320,6 @@ private struct AlertContentView: View {
         timeRemaining > 86400
             ? localizedOrFallback("alert_remaining_title_long", fallback: "Time remaining:")
             : localizedOrFallback("alert_remaining_title_short", fallback: "Time remaining:")
-    }
-
-    private func formattedExpirationDate() -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        formatter.locale = Locale(identifier: "pl_PL")
-        return formatter.string(from: expirationDate)
     }
 
     private func formattedTimeRemainingLines() -> (line1: String, line2: String) {
