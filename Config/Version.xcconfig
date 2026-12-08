@@ -1,6 +1,6 @@
 // Single source of truth for app version across all Xcode targets.
 // Managed automatically by release-please; do not bump manually on regular PRs.
 // x-release-please-start-version
-MARKETING_VERSION = 1.11.0
+MARKETING_VERSION = 1.12.0
 // x-release-please-end
 CURRENT_PROJECT_VERSION = 20

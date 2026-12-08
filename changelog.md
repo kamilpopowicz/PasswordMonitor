@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.12.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.11.0...v1.12.0) (2026-12-08)
+
+
+### Added
+
+* **expiry:** show expiration date and weekday highlight ([7cd2787](https://github.com/kamilpopowicz/PasswordMonitor/commit/7cd2787d9dd143d3fa516b91bcad59319d85581c))
+
+
+### Fixed
+
+* **menubar:** fix popover gap, outer frame, and checking flicker ([#68](https://github.com/kamilpopowicz/PasswordMonitor/issues/68)) ([4b8290b](https://github.com/kamilpopowicz/PasswordMonitor/commit/4b8290b9d0a43f3919952cb24ad9342dc9c10b72))
+
+
+### Changed
+
+* migracja z @Observable do ObservableObject i naprawa lokalizacji ([6d6815a](https://github.com/kamilpopowicz/PasswordMonitor/commit/6d6815a9d58bc713b57376edfe8800fdaf411092))
+
+
+### Maintenance
+
+* **main:** release 1.10.0 ([#70](https://github.com/kamilpopowicz/PasswordMonitor/issues/70)) ([3311583](https://github.com/kamilpopowicz/PasswordMonitor/commit/331158395f9184a392a001970e03e3510831f95a))
+* **main:** release 1.11.0 ([8e63a62](https://github.com/kamilpopowicz/PasswordMonitor/commit/8e63a62b37deac3f381e6478b28f201ea77ab240))
+* **main:** release 1.11.0 ([bc94e16](https://github.com/kamilpopowicz/PasswordMonitor/commit/bc94e16f342b24c44e330d79df51144a1c5fbb37))
+* **release:** automate versioning with Release Please ([d2bbfe7](https://github.com/kamilpopowicz/PasswordMonitor/commit/d2bbfe77c0973f07d4f6ae84e74eee504519c5c6))
+
 ## [1.11.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.10.0...v1.11.0) (2026-12-08)
 
 
