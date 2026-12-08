@@ -1,46 +1,17 @@
 # Changelog
 
-## [1.11.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.10.0...v1.11.0) (2026-12-08)
+## [1.11.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.9.3...v1.11.0) (2026-12-08)
 
 
 ### Added
 
-* **expiry:** show expiration date and weekday highlight ([7cd2787](https://github.com/kamilpopowicz/PasswordMonitor/commit/7cd2787d9dd143d3fa516b91bcad59319d85581c))
+* **expiry:** show expiration date and weekday highlight ([#61](https://github.com/kamilpopowicz/PasswordMonitor/issues/61)) ([7cd2787](https://github.com/kamilpopowicz/PasswordMonitor/commit/7cd2787d9dd143d3fa516b91bcad59319d85581c))
 
 
 ### Fixed
 
-* **menubar:** fix popover gap, outer frame, and checking flicker ([#68](https://github.com/kamilpopowicz/PasswordMonitor/issues/68)) ([4b8290b](https://github.com/kamilpopowicz/PasswordMonitor/commit/4b8290b9d0a43f3919952cb24ad9342dc9c10b72))
-
-
-### Changed
-
-* migracja z @Observable do ObservableObject i naprawa lokalizacji ([6d6815a](https://github.com/kamilpopowicz/PasswordMonitor/commit/6d6815a9d58bc713b57376edfe8800fdaf411092))
-
-
-### Maintenance
-
-* **main:** release 1.10.0 ([#70](https://github.com/kamilpopowicz/PasswordMonitor/issues/70)) ([3311583](https://github.com/kamilpopowicz/PasswordMonitor/commit/331158395f9184a392a001970e03e3510831f95a))
-* **release:** automate versioning with Release Please ([d2bbfe7](https://github.com/kamilpopowicz/PasswordMonitor/commit/d2bbfe77c0973f07d4f6ae84e74eee504519c5c6))
-
-## [1.10.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.9.3...v1.10.0) (2026-12-08)
-
-
-### Added
-
-* **expiry:** show expiration date and weekday highlight ([7cd2787](https://github.com/kamilpopowicz/PasswordMonitor/commit/7cd2787d9dd143d3fa516b91bcad59319d85581c))
-
-
-### Fixed
-
-* **menubar:** fix popover gap, outer frame, and checking flicker ([#68](https://github.com/kamilpopowicz/PasswordMonitor/issues/68)) ([4b8290b](https://github.com/kamilpopowicz/PasswordMonitor/commit/4b8290b9d0a43f3919952cb24ad9342dc9c10b72))
-
-
-### Maintenance
-
-* **release:** automate versioning with Release Please ([d2bbfe7](https://github.com/kamilpopowicz/PasswordMonitor/commit/d2bbfe77c0973f07d4f6ae84e74eee504519c5c6))
-
-## Changelog
+* **keychain:** fix help sheet layout and card styling ([#62](https://github.com/kamilpopowicz/PasswordMonitor/issues/62)) ([76af9d3](https://github.com/kamilpopowicz/PasswordMonitor/commit/76af9d3207319e36be00a2f4e62d34c62fbce9ad))
+* **menubar:** fix popover gap, outer frame, and checking flicker ([#63](https://github.com/kamilpopowicz/PasswordMonitor/issues/63)) ([4b8290b](https://github.com/kamilpopowicz/PasswordMonitor/commit/4b8290b9d0a43f3919952cb24ad9342dc9c10b72))
 
 All notable changes to this project will be documented in this file.
 

@@ -1808,6 +1808,8 @@ final class PasswordMonitorCoreTests: XCTestCase {
 
         testDefaults.removeObject(forKey: "appLanguage")
         XCTAssertEqual(PasswordExpirationMath.resolvedAppLocale(userDefaults: testDefaults), Locale.current)
+    }
+
     func testKeychainHelpSheetMetricsFitInsidePasswordChangeWindow() {
         XCTAssertLessThan(PMLayout.passwordKeychainHelpMinWidth, PMLayout.passwordChangeWindowMinWidth)
         XCTAssertLessThan(PMLayout.passwordKeychainHelpMinWidth, PMLayout.windowContentMinWidth)

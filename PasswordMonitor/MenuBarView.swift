@@ -188,6 +188,9 @@ struct MenuBarView: View {
             return LanguageSettings.localizedString("unit_hour %lld", hours)
         case .minutes(let minutes):
             return LanguageSettings.localizedString("unit_minute %lld", minutes)
+        @unknown default:
+            let days = PasswordExpirationMath.daysRemaining(until: expiryDate)
+            return LanguageSettings.localizedString("days_remaining %lld", days)
         }
     }
 
