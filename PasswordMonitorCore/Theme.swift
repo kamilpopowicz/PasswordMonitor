@@ -628,6 +628,37 @@ public struct PMMultilineTextModifier: ViewModifier {
     }
 }
 
+public struct PMExpiryDateLineView: View {
+    private let display: PasswordExpirationDisplay
+    private let alignment: TextAlignment
+
+    public init(display: PasswordExpirationDisplay, alignment: TextAlignment = .leading) {
+        self.display = display
+        self.alignment = alignment
+    }
+
+    public var body: some View {
+        (
+            weekdayText
+            + Text(", \(display.dateTimeText)")
+                .foregroundColor(PMTheme.textSecondary)
+        )
+        .font(.caption)
+        .pmMultilineText(alignment: alignment)
+    }
+
+    private var weekdayText: Text {
+        let base = Text(display.weekdayText)
+        if display.isWeekendWindow {
+            return base
+                .fontWeight(.bold)
+                .foregroundColor(PMTheme.danger)
+        }
+        return base
+            .foregroundColor(PMTheme.textSecondary)
+    }
+}
+
 public struct PMWindowFooterHost: View {
     public init() {}
 

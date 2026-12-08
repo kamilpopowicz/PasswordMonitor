@@ -14,6 +14,7 @@ import Combine
 struct MenuBarView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var themeManager: ThemeManager
+    @EnvironmentObject var languageSettings: LanguageSettings
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
 
@@ -90,10 +91,20 @@ struct MenuBarView: View {
                     .foregroundColor(PMTheme.textSecondary)
                     .pmMultilineText()
 
-                Text(LanguageSettings.localizedString("days_remaining %lld", daysRemaining))
-                    .font(.system(size: PMLayout.menuStatusNumberSize, weight: .semibold, design: .rounded))
-                    .foregroundColor(daysRemaining <= 7 ? PMTheme.danger : PMTheme.success)
-                    .pmMultilineText()
+                VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
+                    Text(menuBarCountdownText(for: info.expiryDate))
+                        .font(.system(size: PMLayout.menuStatusNumberSize, weight: .semibold, design: .rounded))
+                        .foregroundColor(daysRemaining <= 7 ? PMTheme.danger : PMTheme.success)
+                        .pmMultilineText()
+
+                    PMExpiryDateLineView(
+                        display: PasswordExpirationMath.expirationDisplay(
+                            for: info.expiryDate,
+                            locale: languageSettings.locale
+                        ),
+                        alignment: .leading
+                    )
+                }
 
                 Divider()
 
@@ -151,6 +162,17 @@ struct MenuBarView: View {
         openWindow(id: id)
         dismiss()
         appState.presentWindow(id: id)
+    }
+
+    private func menuBarCountdownText(for expiryDate: Date) -> String {
+        switch PasswordExpirationMath.menuBarRemainingUnit(until: expiryDate) {
+        case .days(let days):
+            return LanguageSettings.localizedString("days_remaining %lld", days)
+        case .hours(let hours):
+            return LanguageSettings.localizedString("unit_hour %lld", hours)
+        case .minutes(let minutes):
+            return LanguageSettings.localizedString("unit_minute %lld", minutes)
+        }
     }
 
     private var helperStatusRow: some View {
