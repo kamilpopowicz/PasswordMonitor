@@ -397,9 +397,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             forName: HelperMessaging.passwordChangeRequestedNotification,
             object: nil,
             queue: .main
-        ) { _ in
-            Task { @MainActor [weak self] in
-                self?.presentPasswordChangeWindow()
+        ) { [weak self] _ in
+            guard let self else { return }
+            Task { @MainActor in
+                self.presentPasswordChangeWindow()
             }
         }
 
@@ -407,9 +408,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             forName: HelperMessaging.passwordChangeRequestedNotification,
             object: nil,
             queue: .main
-        ) { _ in
-            Task { @MainActor [weak self] in
-                self?.presentPasswordChangeWindow()
+        ) { [weak self] _ in
+            guard let self else { return }
+            Task { @MainActor in
+                self.presentPasswordChangeWindow()
             }
         }
     }

@@ -193,9 +193,18 @@ public final class KeychainPasswordSyncManager: @unchecked Sendable {
     // Forbidden operations: delete/reset/create/replace keychain, set default keychain,
     // and modifying keychain search lists.
     //
-    // Security debt / rationale (P3):
+    // Security debt / rationale (P3, Issue #50, Issue #54):
     // - The current implementation relies on legacy SecKeychain APIs plus
     //   /usr/bin/security set-keychain-password for login keychain password sync.
+    // - 4 deprecated SecKeychain APIs intentionally remain:
+    //     * SecKeychainCopyDomainDefault
+    //     * SecKeychainCopyDefault
+    //     * SecKeychainUnlock
+    //     * SecKeychainGetPath
+    //   because macOS provides no modern public replacement for legacy login.keychain-db
+    //   path resolution and preflight password unlock.
+    // - These APIs remain strictly isolated within this manager until Issue #50
+    //   evaluates helper process isolation.
     // - This is intentional for now: we need deterministic old->new sync behavior
     //   without destructive operations on keychain data.
     // - Deprecated SecKeychain APIs are confined to this manager so they can be
@@ -321,6 +330,10 @@ public final class KeychainPasswordSyncManager: @unchecked Sendable {
         arguments.count == 2 && arguments[0] == "set-keychain-password"
     }
 
+    // Retained deprecated SecKeychain APIs (Issue #54, Issue #50):
+    // SecKeychainCopyDomainDefault, SecKeychainCopyDefault, SecKeychainUnlock, and SecKeychainGetPath
+    // intentionally remain here because macOS provides no modern public replacement for legacy
+    // login.keychain-db path resolution and preflight password unlock. They stay isolated until Issue #50.
     private static func copyPreferredDefaultKeychain() -> (keychain: SecKeychain?, status: Int32) {
         var userKeychain: SecKeychain?
         let userStatus = SecKeychainCopyDomainDefault(.user, &userKeychain)

@@ -111,13 +111,13 @@ struct PasswordChangeView: View {
             KeychainSyncHelpSheet(onClose: { isKeychainHelpPresented = false })
                 .pmWindowBackground()
         }
-        .onChange(of: model.currentPassword) { _ in
+        .onChange(of: model.currentPassword) {
             model.resetResultIfNeeded()
         }
-        .onChange(of: model.newPassword) { _ in
+        .onChange(of: model.newPassword) {
             model.resetResultIfNeeded()
         }
-        .onChange(of: model.confirmPassword) { _ in
+        .onChange(of: model.confirmPassword) {
             model.resetResultIfNeeded()
         }
         .padding(.vertical, PMLayout.windowContentHorizontalPadding)
@@ -894,6 +894,16 @@ enum PasswordChangeCopy {
             return PasswordKeychainPresentation(
                 title: localized(pl: "Nieznany błąd keychain.", en: "Unknown keychain error."),
                 message: localized(pl: "Synchronizacja keychain nie powiodła się: \(message)", en: "Keychain synchronization failed: \(message)"),
+                code: diagnosticCode,
+                kind: .error,
+                canRetry: true
+            )
+        @unknown default:
+            return PasswordKeychainPresentation(
+                title: localized(pl: "Błąd synchronizacji keychain.", en: "Keychain synchronization error."),
+                message: isRetry
+                    ? localized(pl: "Ponowna synchronizacja nie powiodła się.", en: "Retry synchronization failed.")
+                    : localized(pl: "Automatyczna synchronizacja nie powiodła się.", en: "Automatic synchronization failed."),
                 code: diagnosticCode,
                 kind: .error,
                 canRetry: true

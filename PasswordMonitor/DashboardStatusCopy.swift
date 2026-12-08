@@ -29,6 +29,8 @@ enum DashboardStatusCopy {
                 return "Oczekiwanie na konfigurację portalu HR."
             case .awaitingNetworkDrivesConfiguration:
                 return "Oczekiwanie na konfigurację dysków sieciowych."
+            @unknown default:
+                return "Oczekiwanie na konfigurację modułu."
             }
         }
 
@@ -37,6 +39,8 @@ enum DashboardStatusCopy {
             return "Waiting for HR portal configuration."
         case .awaitingNetworkDrivesConfiguration:
             return "Waiting for network drives configuration."
+        @unknown default:
+            return "Waiting for module configuration."
         }
     }
 }
