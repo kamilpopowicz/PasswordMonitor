@@ -250,7 +250,6 @@ public struct PMMenuBarPanelModifier: ViewModifier {
     public init() {}
 
     public func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: PMLayout.panelCornerRadius, style: .continuous)
         let fillStyle: AnyShapeStyle = isApplyingTheme
             ? AnyShapeStyle(PMTheme.oceanDeep)
             : AnyShapeStyle(PMTheme.panelGradient)
@@ -262,47 +261,13 @@ public struct PMMenuBarPanelModifier: ViewModifier {
             .padding(PMLayout.panelPadding)
             .frame(width: PMLayout.menuBarWidth, alignment: .leading)
             .background(
-                shape
+                Rectangle()
                     .fill(fillStyle)
-                    .overlay(shape.fill(highlightStyle))
+                    .overlay(Rectangle().fill(highlightStyle))
+                    .ignoresSafeArea()
             )
-            .overlay(
-                shape.stroke(PMTheme.panelStroke, lineWidth: PMLayout.hairlineWidth)
-            )
-            .clipShape(shape)
             .tint(PMTheme.accent)
             .foregroundColor(PMTheme.textPrimary)
-    }
-}
-
-public struct PMMenuBarWindowConfigurator: NSViewRepresentable {
-    public init() {}
-
-    public func makeNSView(context: Context) -> NSView {
-        let view = NSView(frame: .zero)
-        DispatchQueue.main.async {
-            configure(window: view.window)
-        }
-        return view
-    }
-
-    public func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async {
-            configure(window: nsView.window)
-        }
-    }
-
-    private func configure(window: NSWindow?) {
-        guard let window else { return }
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = true
-
-        if window.styleMask.contains(.titled) {
-            window.styleMask.remove(.titled)
-        }
     }
 }
 

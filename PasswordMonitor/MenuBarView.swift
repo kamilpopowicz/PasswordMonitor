@@ -71,7 +71,6 @@ struct MenuBarView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .pmMenuBarPanel()
-        .background(PMMenuBarWindowConfigurator())
         .onAppear {
             refreshPasswordStatus(reason: .menuOpen, shouldCheckNotification: true)
             Task {
