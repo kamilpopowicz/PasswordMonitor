@@ -9,6 +9,7 @@ import XCTest
 import CryptoKit
 import OpenDirectory
 import Security
+import os
 @testable import PasswordMonitorCore
 
 final class PasswordMonitorCoreTests: XCTestCase {
@@ -327,19 +328,19 @@ final class PasswordMonitorCoreTests: XCTestCase {
     }
 
     func testKeychainPasswordSyncRejectsLineBreakInputBeforeAnySideEffects() async {
-        var didCallProvider = false
-        var didCallPasswordChanger = false
+        let didCallProvider = OSAllocatedUnfairLock(initialState: false)
+        let didCallPasswordChanger = OSAllocatedUnfairLock(initialState: false)
 
         let manager = KeychainPasswordSyncManager(
             defaultKeychainProvider: {
-                didCallProvider = true
+                didCallProvider.withLock { $0 = true }
                 return (keychain: nil, status: errSecSuccess)
             },
             keychainUnlocker: { _, _ in
                 errSecSuccess
             },
             passwordChanger: { _, _, _ in
-                didCallPasswordChanger = true
+                didCallPasswordChanger.withLock { $0 = true }
                 return errSecSuccess
             }
         )
@@ -352,8 +353,8 @@ final class PasswordMonitorCoreTests: XCTestCase {
             XCTFail("Expected invalidInputFormat error")
         } catch let error as KeychainPasswordSyncError {
             XCTAssertEqual(error, .invalidInputFormat)
-            XCTAssertFalse(didCallProvider)
-            XCTAssertFalse(didCallPasswordChanger)
+            XCTAssertFalse(didCallProvider.withLock { $0 })
+            XCTAssertFalse(didCallPasswordChanger.withLock { $0 })
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
@@ -420,7 +421,7 @@ final class PasswordMonitorCoreTests: XCTestCase {
     }
 
     func testKeychainPasswordSyncManagerMapsPreflightUnlockFailureAndSkipsChange() async {
-        var didRunPasswordChange = false
+        let didRunPasswordChange = OSAllocatedUnfairLock(initialState: false)
         let manager = KeychainPasswordSyncManager(
             defaultKeychainProvider: {
                 (keychain: nil, status: errSecSuccess)
@@ -429,7 +430,7 @@ final class PasswordMonitorCoreTests: XCTestCase {
                 errSecAuthFailed
             },
             passwordChanger: { _, _, _ in
-                didRunPasswordChange = true
+                didRunPasswordChange.withLock { $0 = true }
                 return errSecSuccess
             }
         )
@@ -442,7 +443,7 @@ final class PasswordMonitorCoreTests: XCTestCase {
             XCTFail("Expected currentPasswordInvalid error")
         } catch let error as KeychainPasswordSyncError {
             XCTAssertEqual(error, .currentPasswordInvalid)
-            XCTAssertFalse(didRunPasswordChange)
+            XCTAssertFalse(didRunPasswordChange.withLock { $0 })
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
@@ -1605,6 +1606,59 @@ final class PasswordMonitorCoreTests: XCTestCase {
         )
     }
 
+    func testAllKeychainPasswordSyncErrorCasesAndStatusMappings() {
+        // Verify diagnostic codes for all 9 cases of KeychainPasswordSyncError
+        XCTAssertEqual(KeychainPasswordSyncError.defaultKeychainUnavailable.diagnosticCode, "PM-KCH-001")
+        XCTAssertEqual(KeychainPasswordSyncError.currentPasswordInvalid.diagnosticCode, "PM-KCH-002")
+        XCTAssertEqual(KeychainPasswordSyncError.interactionNotAllowed.diagnosticCode, "PM-KCH-003")
+        XCTAssertEqual(KeychainPasswordSyncError.keychainLockedOrUnavailable.diagnosticCode, "PM-KCH-004")
+        XCTAssertEqual(KeychainPasswordSyncError.notAuthorized.diagnosticCode, "PM-KCH-005")
+        XCTAssertEqual(KeychainPasswordSyncError.invalidInputFormat.diagnosticCode, "PM-KCH-006")
+        XCTAssertEqual(KeychainPasswordSyncError.operationFailed.diagnosticCode, "PM-KCH-006")
+        XCTAssertEqual(KeychainPasswordSyncError.timeout.diagnosticCode, "PM-KCH-008")
+        XCTAssertEqual(KeychainPasswordSyncError.unknown(status: -1, message: "unknown").diagnosticCode, "PM-KCH-007")
+
+        // Verify KeychainPasswordSyncManager.map(status:) mapping for requested statuses
+        XCTAssertEqual(KeychainPasswordSyncManager.map(status: errSecNoDefaultKeychain), .defaultKeychainUnavailable)
+        XCTAssertEqual(KeychainPasswordSyncManager.map(status: errSecAuthFailed), .currentPasswordInvalid)
+        XCTAssertEqual(KeychainPasswordSyncManager.map(status: errSecInteractionNotAllowed), .interactionNotAllowed)
+        XCTAssertEqual(KeychainPasswordSyncManager.map(status: errSecUserCanceled), .notAuthorized)
+        XCTAssertEqual(KeychainPasswordSyncManager.map(status: errSecNotAvailable), .keychainLockedOrUnavailable)
+
+        let unknownStatus: OSStatus = -19999
+        let mappedUnknown = KeychainPasswordSyncManager.map(status: unknownStatus)
+        if case let .unknown(status, message) = mappedUnknown {
+            XCTAssertEqual(status, unknownStatus)
+            XCTAssertFalse(message.isEmpty)
+        } else {
+            XCTFail("Expected .unknown case for unrecognized OSStatus, got: \(mappedUnknown)")
+        }
+    }
+
+    func testAllServiceModuleStatusKeysMapToNonEmptyLocalizationKeys() {
+        for statusKey in ServiceModuleStatusKey.allCases {
+            let localizationKey = PMDashboardSpec.statusLocalizationKey(for: statusKey)
+            XCTAssertFalse(localizationKey.isEmpty)
+        }
+
+        XCTAssertEqual(
+            PMDashboardSpec.statusLocalizationKey(for: .awaitingPortalConfiguration),
+            "dashboard_status_awaiting_portal_configuration"
+        )
+        XCTAssertEqual(
+            PMDashboardSpec.statusLocalizationKey(for: .awaitingNetworkDrivesConfiguration),
+            "dashboard_status_awaiting_network_drives_configuration"
+        )
+
+        XCTAssertEqual(
+            PMDashboardSpec.initialServiceModuleSnapshot[.hrPortal]?.statusKey,
+            .awaitingPortalConfiguration
+        )
+        XCTAssertEqual(
+            PMDashboardSpec.initialServiceModuleSnapshot[.networkDrives]?.statusKey,
+            .awaitingNetworkDrivesConfiguration
+        )
+    }
     func testWeekendExpiryWindowBoundaries() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
