@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.12.0...v1.13.0) (2026-12-09)
+
+
+### Added
+
+* **ui:** add icon-rail settings tabs, refined Summer Night / Clear Sky theme, and UX polish ([#76](https://github.com/kamilpopowicz/PasswordMonitor/issues/76)) ([96c0e4e](https://github.com/kamilpopowicz/PasswordMonitor/commit/96c0e4e7c4b8c92e5b54d013718c77b87b2a5c1c))
+
 ## [1.12.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.11.0...v1.12.0) (2026-12-08)
 
 
