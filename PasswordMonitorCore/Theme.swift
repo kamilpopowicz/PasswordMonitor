@@ -41,66 +41,55 @@ public enum PMTheme {
         return Color(nsColor: color)
     }
 
-    // Dark: ocean depth. Light: sky blue.
+    // Dark: deep summer night ("głęboka letnia noc"). Light: clear sky tone ("błękitna toń czystego nieba").
     public static let oceanAbyss = dynamicColor(
-        light: NSColor(calibratedRed: 0.91, green: 0.96, blue: 1.00, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.03, green: 0.05, blue: 0.09, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.957, green: 0.973, blue: 0.992, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.047, green: 0.071, blue: 0.125, alpha: 1.0)
     )
     public static let oceanDeep = dynamicColor(
-        light: NSColor(calibratedRed: 0.85, green: 0.93, blue: 1.00, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.05, green: 0.08, blue: 0.13, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.929, green: 0.957, blue: 0.988, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.063, green: 0.094, blue: 0.161, alpha: 1.0)
     )
     public static let oceanMid = dynamicColor(
-        light: NSColor(calibratedRed: 0.77, green: 0.88, blue: 1.00, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.08, green: 0.14, blue: 0.22, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.902, green: 0.937, blue: 0.980, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.082, green: 0.125, blue: 0.212, alpha: 1.0)
     )
     public static let oceanTeal = dynamicColor(
-        light: NSColor(calibratedRed: 0.44, green: 0.74, blue: 0.95, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.12, green: 0.30, blue: 0.38, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.480, green: 0.720, blue: 0.930, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.130, green: 0.250, blue: 0.440, alpha: 1.0)
     )
+    // Summer-night sapphire (dark) & clear-sky cobalt (light) — WCAG AA (>5.5:1 with white text).
     public static let oceanGlow = dynamicColor(
-        light: NSColor(calibratedRed: 0.18, green: 0.55, blue: 0.98, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.24, green: 0.76, blue: 0.80, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.110, green: 0.392, blue: 0.808, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.145, green: 0.388, blue: 0.780, alpha: 1.0)
     )
 
     public static let textPrimary = dynamicColor(
-        light: NSColor(calibratedRed: 0.12, green: 0.18, blue: 0.26, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.93, green: 0.96, blue: 0.98, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.075, green: 0.125, blue: 0.200, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.933, green: 0.953, blue: 0.980, alpha: 1.0)
     )
     public static let textSecondary = dynamicColor(
-        light: NSColor(calibratedRed: 0.28, green: 0.38, blue: 0.50, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.70, green: 0.78, blue: 0.84, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.259, green: 0.337, blue: 0.439, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.624, green: 0.702, blue: 0.800, alpha: 1.0)
     )
     public static let textMuted = dynamicColor(
-        light: NSColor(calibratedRed: 0.40, green: 0.50, blue: 0.62, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.56, green: 0.64, blue: 0.70, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.353, green: 0.435, blue: 0.541, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.482, green: 0.569, blue: 0.678, alpha: 1.0)
     )
 
     public static let windowGradient = LinearGradient(
         colors: [oceanAbyss, oceanDeep, oceanMid],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
+        startPoint: .top,
+        endPoint: .bottom
     )
     public static let windowVignette = RadialGradient(
-        gradient: Gradient(colors: [
-            Color.clear,
-            dynamicColor(
-                light: NSColor(calibratedRed: 0.62, green: 0.76, blue: 0.90, alpha: 0.35),
-                dark: NSColor(calibratedRed: 0.00, green: 0.00, blue: 0.00, alpha: 0.45)
-            )
-        ]),
+        gradient: Gradient(colors: [Color.clear, Color.clear]),
         center: .center,
         startRadius: 180,
         endRadius: 760
     )
     public static let windowGlow = RadialGradient(
-        gradient: Gradient(colors: [
-            dynamicColor(
-                light: NSColor(calibratedRed: 0.60, green: 0.80, blue: 1.00, alpha: 0.30),
-                dark: NSColor(calibratedRed: 0.12, green: 0.30, blue: 0.38, alpha: 0.25)
-            ),
-            Color.clear
-        ]),
+        gradient: Gradient(colors: [Color.clear, Color.clear]),
         center: .topLeading,
         startRadius: 40,
         endRadius: 520
@@ -109,66 +98,54 @@ public enum PMTheme {
     public static let panelGradient = LinearGradient(
         colors: [
             dynamicColor(
-                light: NSColor(calibratedRed: 0.94, green: 0.97, blue: 1.00, alpha: 0.96),
-                dark: NSColor(calibratedRed: 0.10, green: 0.14, blue: 0.21, alpha: 0.96)
+                light: NSColor(calibratedRed: 0.984, green: 0.992, blue: 1.000, alpha: 0.98),
+                dark: NSColor(calibratedRed: 0.086, green: 0.125, blue: 0.200, alpha: 1.0)
             ),
             dynamicColor(
-                light: NSColor(calibratedRed: 0.88, green: 0.94, blue: 1.00, alpha: 0.94),
-                dark: NSColor(calibratedRed: 0.08, green: 0.12, blue: 0.18, alpha: 0.94)
+                light: NSColor(calibratedRed: 0.969, green: 0.980, blue: 0.996, alpha: 0.98),
+                dark: NSColor(calibratedRed: 0.078, green: 0.114, blue: 0.180, alpha: 1.0)
             )
         ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
+        startPoint: .top,
+        endPoint: .bottom
     )
     public static let panelHighlight = LinearGradient(
-        colors: [
-            dynamicColor(
-                light: NSColor(calibratedRed: 1.00, green: 1.00, blue: 1.00, alpha: 0.60),
-                dark: NSColor(calibratedRed: 1.00, green: 1.00, blue: 1.00, alpha: 0.12)
-            ),
-            dynamicColor(
-                light: NSColor(calibratedRed: 1.00, green: 1.00, blue: 1.00, alpha: 0.20),
-                dark: NSColor(calibratedRed: 1.00, green: 1.00, blue: 1.00, alpha: 0.02)
-            ),
-            dynamicColor(
-                light: NSColor(calibratedRed: 0.20, green: 0.34, blue: 0.46, alpha: 0.10),
-                dark: NSColor(calibratedRed: 0.00, green: 0.00, blue: 0.00, alpha: 0.25)
-            )
-        ],
+        colors: [Color.clear, Color.clear],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
     public static let panelStroke = dynamicColor(
-        light: NSColor(calibratedRed: 0.60, green: 0.74, blue: 0.88, alpha: 0.55),
-        dark: NSColor(calibratedRed: 1.00, green: 1.00, blue: 1.00, alpha: 0.10)
+        light: NSColor(calibratedRed: 0.455, green: 0.612, blue: 0.800, alpha: 0.28),
+        dark: NSColor(calibratedRed: 0.706, green: 0.816, blue: 0.973, alpha: 0.13)
     )
+    // Depth in dark mode relies on surface luminance + hairline stroke, not drop shadows.
     public static let panelShadow = dynamicColor(
-        light: NSColor(calibratedRed: 0.25, green: 0.40, blue: 0.55, alpha: 0.18),
-        dark: NSColor(calibratedRed: 0.00, green: 0.00, blue: 0.00, alpha: 0.35)
+        light: NSColor(calibratedRed: 0.160, green: 0.300, blue: 0.480, alpha: 0.09),
+        dark: NSColor(calibratedRed: 0.000, green: 0.000, blue: 0.000, alpha: 0.00)
     )
     public static let overlayScrim = dynamicColor(
-        light: NSColor(calibratedRed: 0.04, green: 0.08, blue: 0.12, alpha: 0.20),
-        dark: NSColor(calibratedRed: 0.00, green: 0.00, blue: 0.00, alpha: 0.32)
+        light: NSColor(calibratedRed: 0.050, green: 0.100, blue: 0.180, alpha: 0.22),
+        dark: NSColor(calibratedRed: 0.010, green: 0.020, blue: 0.050, alpha: 0.45)
     )
     public static let fieldBackground = dynamicColor(
-        light: NSColor(calibratedRed: 0.94, green: 0.97, blue: 1.00, alpha: 0.95),
-        dark: NSColor(calibratedRed: 0.09, green: 0.13, blue: 0.19, alpha: 0.95)
+        light: NSColor(calibratedRed: 0.945, green: 0.965, blue: 0.988, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.063, green: 0.090, blue: 0.149, alpha: 1.0)
     )
     public static let fieldStroke = dynamicColor(
-        light: NSColor(calibratedRed: 0.62, green: 0.76, blue: 0.90, alpha: 0.55),
-        dark: NSColor(calibratedRed: 1.00, green: 1.00, blue: 1.00, alpha: 0.14)
+        light: NSColor(calibratedRed: 0.455, green: 0.612, blue: 0.800, alpha: 0.34),
+        dark: NSColor(calibratedRed: 0.706, green: 0.816, blue: 0.973, alpha: 0.15)
     )
 
     public static func resolvedTextPrimary(isDark: Bool) -> NSColor {
         isDark
-            ? NSColor(calibratedRed: 0.93, green: 0.96, blue: 0.98, alpha: 1.0)
-            : NSColor(calibratedRed: 0.12, green: 0.18, blue: 0.26, alpha: 1.0)
+            ? NSColor(calibratedRed: 0.933, green: 0.953, blue: 0.980, alpha: 1.0)
+            : NSColor(calibratedRed: 0.075, green: 0.125, blue: 0.200, alpha: 1.0)
     }
 
     public static func resolvedFieldBackground(isDark: Bool) -> NSColor {
         isDark
-            ? NSColor(calibratedRed: 0.09, green: 0.13, blue: 0.19, alpha: 0.95)
-            : NSColor(calibratedRed: 0.94, green: 0.97, blue: 1.00, alpha: 0.95)
+            ? NSColor(calibratedRed: 0.063, green: 0.090, blue: 0.149, alpha: 1.0)
+            : NSColor(calibratedRed: 0.945, green: 0.965, blue: 0.988, alpha: 1.0)
     }
 
     public static let accent = oceanGlow
@@ -178,19 +155,23 @@ public enum PMTheme {
     )
     public static let controlStrokeOnEmphasis = dynamicColor(
         light: NSColor(calibratedWhite: 1.0, alpha: 0.18),
-        dark: NSColor(calibratedWhite: 1.0, alpha: 0.18)
+        dark: NSColor(calibratedWhite: 1.0, alpha: 0.16)
     )
     public static let warning = dynamicColor(
-        light: NSColor(calibratedRed: 0.86, green: 0.60, blue: 0.22, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.96, green: 0.74, blue: 0.35, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.740, green: 0.460, blue: 0.070, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.945, green: 0.725, blue: 0.310, alpha: 1.0)
     )
     public static let danger = dynamicColor(
-        light: NSColor(calibratedRed: 0.84, green: 0.24, blue: 0.28, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.95, green: 0.38, blue: 0.40, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.760, green: 0.195, blue: 0.235, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.950, green: 0.440, blue: 0.460, alpha: 1.0)
+    )
+    public static let dangerButtonFill = dynamicColor(
+        light: NSColor(calibratedRed: 0.760, green: 0.195, blue: 0.235, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.780, green: 0.220, blue: 0.255, alpha: 1.0)
     )
     public static let success = dynamicColor(
-        light: NSColor(calibratedRed: 0.16, green: 0.62, blue: 0.48, alpha: 1.0),
-        dark: NSColor(calibratedRed: 0.38, green: 0.86, blue: 0.62, alpha: 1.0)
+        light: NSColor(calibratedRed: 0.100, green: 0.500, blue: 0.370, alpha: 1.0),
+        dark: NSColor(calibratedRed: 0.290, green: 0.800, blue: 0.580, alpha: 1.0)
     )
 
     public static let panelShadowOpacity: Double = 1.0
@@ -210,6 +191,13 @@ public enum PMTheme {
     public static let fieldElevatedStrokeOpacity: Double = 0.8
     public static let themeTransitionVignetteOpacity: Double = 0.35
     public static let alertUrgentStrokeOpacity: Double = 0.6
+    public static let sidebarRailFillOpacity: Double = 0.55
+    public static let sidebarActiveFillOpacity: Double = 0.22
+    public static let sidebarActiveStrokeOpacity: Double = 0.48
+    public static let sidebarHoverFillOpacity: Double = 0.10
+    public static let progressTrackOpacity: Double = 0.32
+    public static let accountBadgeFillOpacity: Double = 0.14
+    public static let accountBadgeStrokeOpacity: Double = 0.32
 }
 
 public struct PMPanelModifier: ViewModifier {
@@ -508,17 +496,23 @@ public struct PMWindowPanelContainer<Content: View>: View {
 
 public struct PMWindowContentContainer<Content: View>: View {
     private let alignment: Alignment
+    private let minWidth: CGFloat
     private let content: Content
 
-    public init(alignment: Alignment = .topLeading, @ViewBuilder content: () -> Content) {
+    public init(
+        alignment: Alignment = .topLeading,
+        minWidth: CGFloat = PMLayout.windowContentMinWidth,
+        @ViewBuilder content: () -> Content
+    ) {
         self.alignment = alignment
+        self.minWidth = minWidth
         self.content = content()
     }
 
     public var body: some View {
         content
             .frame(
-                minWidth: PMLayout.windowContentMinWidth,
+                minWidth: minWidth,
                 maxWidth: .infinity,
                 alignment: alignment
             )
@@ -661,25 +655,25 @@ public enum PMLayout {
     public static let hairlineWidth: CGFloat = 1
 
     public static let panelPadding: CGFloat = 16
-    public static let panelCornerRadius: CGFloat = 18
-    public static let panelShadowRadius: CGFloat = 18
-    public static let panelApplyingShadowRadius: CGFloat = 6
-    public static let panelShadowY: CGFloat = 10
-    public static let panelApplyingShadowY: CGFloat = 2
+    public static let panelCornerRadius: CGFloat = 14
+    public static let panelShadowRadius: CGFloat = 10
+    public static let panelApplyingShadowRadius: CGFloat = 4
+    public static let panelShadowY: CGFloat = 4
+    public static let panelApplyingShadowY: CGFloat = 1
 
     public static let contentPadding: CGFloat = 24
     public static let contentCardPadding: CGFloat = 16
     public static let contentCardHeroPadding: CGFloat = 18
     public static let contentCardCompactPadding: CGFloat = 8
-    public static let contentCardCornerRadius: CGFloat = 16
-    public static let contentCardShadowRadius: CGFloat = 8
-    public static let contentCardApplyingShadowRadius: CGFloat = 4
-    public static let contentCardShadowY: CGFloat = 3
+    public static let contentCardCornerRadius: CGFloat = 12
+    public static let contentCardShadowRadius: CGFloat = 6
+    public static let contentCardApplyingShadowRadius: CGFloat = 2
+    public static let contentCardShadowY: CGFloat = 2
     public static let contentCardApplyingShadowY: CGFloat = 1
 
-    public static let fieldCornerRadius: CGFloat = 12
+    public static let fieldCornerRadius: CGFloat = 10
     public static let smallFieldCornerRadius: CGFloat = 8
-    public static let updateCandidateCornerRadius: CGFloat = 14
+    public static let updateCandidateCornerRadius: CGFloat = 12
 
     public static let cardSpacing: CGFloat = 16
     public static let sectionSpacing: CGFloat = 12
@@ -695,6 +689,20 @@ public enum PMLayout {
 
     public static let settingsNumberFieldWidth: CGFloat = 60
     public static let settingsLanguageFormPadding: CGFloat = 16
+    public static let settingsSidebarWidth: CGFloat = 112
+    public static let settingsSidebarItemPaddingH: CGFloat = 8
+    public static let settingsSidebarItemPaddingV: CGFloat = 10
+    public static let settingsSidebarItemCornerRadius: CGFloat = 12
+    public static let settingsSidebarIconSize: CGFloat = 19
+    public static let settingsSidebarSpacing: CGFloat = 6
+    public static let settingsContentMinWidth: CGFloat = 560
+    public static let settingsWindowMinWidth: CGFloat = 760
+    public static let settingsWindowMinHeight: CGFloat = 580
+    public static let accountBadgeCornerRadius: CGFloat = 8
+    public static let accountBadgeHorizontalPadding: CGFloat = 10
+    public static let accountBadgeVerticalPadding: CGFloat = 5
+    public static let menuStatusProgressHeight: CGFloat = 5
+    public static let menuStatusProgressCornerRadius: CGFloat = 3
     public static let languageAssistMinHeight: CGFloat = 80
     public static let languageAssistEditorPadding: CGFloat = 6
     public static let languageAssistPlaceholderPadding: CGFloat = 8
@@ -740,11 +748,11 @@ public enum PMLayout {
 
     public static let alertWindowMinWidth: CGFloat = 420
     public static let alertWindowMinHeight: CGFloat = 240
-    public static let alertWidth: CGFloat = 420
-    public static let alertAdviceMaxWidth: CGFloat = 320
-    public static let alertIconSize: CGFloat = 48
-    public static let alertTimerUrgentFontSize: CGFloat = 32
-    public static let alertTimerFontSize: CGFloat = 26
+    public static let alertWidth: CGFloat = 450
+    public static let alertAdviceMaxWidth: CGFloat = 340
+    public static let alertIconSize: CGFloat = 32
+    public static let alertTimerUrgentFontSize: CGFloat = 28
+    public static let alertTimerFontSize: CGFloat = 24
     public static let alertTimerCornerRadius: CGFloat = 10
     public static let alertTimerVerticalPadding: CGFloat = 10
     public static let alertTimerHorizontalPadding: CGFloat = 20

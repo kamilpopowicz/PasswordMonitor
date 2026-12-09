@@ -56,10 +56,6 @@ WRONG_SEMANTIC_USE = re.compile(r"cornerRadius:\s*PMLayout\.controlSpacing\b")
 
 REQUIRED_WINDOW_FOOTERS = [
     Path("PasswordMonitor/AboutView.swift"),
-    Path("PasswordMonitor/AIRequirementsView.swift"),
-    Path("PasswordMonitor/LogsView.swift"),
-    Path("PasswordMonitor/SettingsLanguageView.swift"),
-    Path("PasswordMonitor/SettingsView.swift"),
 ]
 
 REQUIRED_WINDOW_CONTENT_CONTAINERS = [

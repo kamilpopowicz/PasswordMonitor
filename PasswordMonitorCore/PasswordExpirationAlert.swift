@@ -176,38 +176,41 @@ private struct AlertContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: PMLayout.cardSpacing) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: PMLayout.alertIconSize))
-                .foregroundColor(isUrgent ? PMTheme.danger : PMTheme.warning)
+        VStack(alignment: .leading, spacing: PMLayout.cardSpacing) {
+            HStack(alignment: .top, spacing: PMLayout.sectionSpacing) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: PMLayout.alertIconSize))
+                    .foregroundColor(isUrgent ? PMTheme.danger : PMTheme.warning)
+                    .padding(.top, PMLayout.microSpacing)
 
-            Text(localizedOrFallback("alert_title_expiring", fallback: "Your password is expiring soon!"))
-                .font(.title2)
-                .fontWeight(.bold)
-                .pmMultilineText(alignment: .center)
+                VStack(alignment: .leading, spacing: PMLayout.tightSpacing) {
+                    Text(localizedOrFallback("alert_title_expiring", fallback: "Your password is expiring soon!"))
+                        .font(.title3)
+                        .fontWeight(.bold)
+                        .foregroundColor(PMTheme.textPrimary)
+                        .pmMultilineText()
 
-            // Opis z zawijaniem tekstu
-            Text(smartAdviceText())
-                .font(.body)
-                .foregroundColor(PMTheme.textSecondary)
-                .frame(maxWidth: PMLayout.alertAdviceMaxWidth)
-                .pmMultilineText(alignment: .center)
+                    Text(smartAdviceText())
+                        .font(.subheadline)
+                        .foregroundColor(PMTheme.textSecondary)
+                        .pmMultilineText()
+                }
+            }
 
             // Live timer – zawsze pokazuje rzeczywisty czas do wygaśnięcia
-            VStack(spacing: PMLayout.compactSpacing) {
+            VStack(alignment: .leading, spacing: PMLayout.compactSpacing) {
                 Text(remainingTitleText)
-                    .font(.caption)
+                    .font(.caption.weight(.semibold))
                     .foregroundColor(PMTheme.textSecondary)
-                    .pmMultilineText(alignment: .center)
 
                 let lines = formattedTimeRemainingLines()
-                VStack(spacing: PMLayout.microSpacing) {
+                HStack(alignment: .firstTextBaseline, spacing: PMLayout.compactSpacing) {
                     Text(lines.line1)
-                        .font(.system(size: isUrgent ? PMLayout.alertTimerUrgentFontSize : PMLayout.alertTimerFontSize, weight: .bold, design: .monospaced))
+                        .font(.system(size: isUrgent ? PMLayout.alertTimerUrgentFontSize : PMLayout.alertTimerFontSize, weight: .bold, design: .rounded))
                         .foregroundColor(isUrgent ? PMTheme.danger : PMTheme.textPrimary)
                     Text(lines.line2)
-                        .font(.system(size: isUrgent ? PMLayout.alertTimerUrgentFontSize : PMLayout.alertTimerFontSize, weight: .bold, design: .monospaced))
-                        .foregroundColor(isUrgent ? PMTheme.danger : PMTheme.textPrimary)
+                        .font(.system(size: isUrgent ? PMLayout.alertTimerUrgentFontSize : PMLayout.alertTimerFontSize, weight: .semibold, design: .monospaced))
+                        .foregroundColor(isUrgent ? PMTheme.danger : PMTheme.textSecondary)
                 }
                 .onAppear { startTimer() }
                 .onDisappear { stopTimer() }
@@ -217,11 +220,12 @@ private struct AlertContentView: View {
                         for: expirationDate,
                         locale: PasswordExpirationMath.resolvedAppLocale()
                     ),
-                    alignment: .center
+                    alignment: .leading
                 )
             }
             .padding(.vertical, PMLayout.alertTimerVerticalPadding)
-            .padding(.horizontal, PMLayout.alertTimerHorizontalPadding)
+            .padding(.horizontal, PMLayout.contentCardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: PMLayout.alertTimerCornerRadius, style: .continuous)
                     .fill(PMTheme.fieldBackground)
@@ -234,61 +238,63 @@ private struct AlertContentView: View {
             let snoozeDisabled = isUrgent && isDomainAvailable
             let changePasswordDisabled = !isDomainAvailable
 
-            PMAdaptiveActionRow(verticalAlignment: .center, spacing: PMLayout.sectionSpacing) {
-                // "Odłóż" – niedostępny tylko gdy hasło wygasa za ≤ 24h
+            HStack(spacing: PMLayout.compactSpacing) {
+                Spacer(minLength: PMLayout.zeroMinLength)
+
+                // "Odłóż" – neutralna akcja odroczenia (niedostępna gdy hasło wygasa za ≤ 24h)
                 Button(action: onSnooze) {
                     Text(localizedOrFallback("alert_snooze", fallback: "Snooze"))
                         .pmMultilineText(alignment: .center)
                         .frame(minWidth: PMLayout.alertButtonMinWidth)
                 }
-                .buttonStyle(.bordered)
-                .tint(PMTheme.danger)
+                .pmButton(role: .secondary)
                 .disabled(snoozeDisabled)
-                .opacity(snoozeDisabled ? PMControlMetrics.disabledOpacity : PMControlMetrics.enabledOpacity)
                 .help(snoozeDisabled
                       ? Text(localizedOrFallback("alert_snooze_help_disabled", fallback: "You can’t snooze when the password expires in less than 24 hours."))
                       : Text(localizedOrFallback("alert_snooze_help_enabled", fallback: "Remind me in 3 hours")))
 
-                // "Zmień hasło" – na razie tylko log + zamknięcie okna
+                // "Zmień hasło" – główna akcja
                 Button(action: onChangePassword) {
                     Text(localizedOrFallback("alert_change_password", fallback: "Change Password"))
                         .pmMultilineText(alignment: .center)
                         .frame(minWidth: PMLayout.alertButtonMinWidth)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(PMTheme.accent)
+                .pmButton(role: .primary)
                 .keyboardShortcut(.defaultAction)
                 .disabled(changePasswordDisabled)
-                .opacity(changePasswordDisabled ? PMControlMetrics.disabledOpacity : PMControlMetrics.enabledOpacity)
             }
-            .padding(.top, PMLayout.alertTimerVerticalPadding)
+
+            if snoozeDisabled {
+                Text(localizedOrFallback("alert_snooze_help_disabled", fallback: "You can’t snooze when the password expires in less than 24 hours."))
+                    .font(.caption)
+                    .foregroundColor(PMTheme.textSecondary)
+                    .pmMultilineText()
+            }
 
             if !isDomainAvailable {
                 Text(localizedOrFallback("alert_domain_unavailable", fallback: "Connect to VPN and change your password."))
                     .font(.caption)
-                    .fontWeight(.bold)
+                    .fontWeight(.semibold)
                     .foregroundColor(PMTheme.danger)
-                    .pmMultilineText(alignment: .center)
+                    .pmMultilineText()
             }
 
             if mode == .test {
                 Divider()
-                    .padding(.top, PMLayout.microSpacing + PMLayout.microSpacing)
+                    .padding(.top, PMLayout.microSpacing)
 
-                Button(action: onEndTest) {
-                    Text(localizedOrFallback("alert_end_test", fallback: "End Test"))
-                        .pmMultilineText(alignment: .center)
-                        .frame(minWidth: PMLayout.alertEndTestButtonMinWidth)
+                HStack {
+                    Spacer(minLength: PMLayout.zeroMinLength)
+                    Button(action: onEndTest) {
+                        Text(localizedOrFallback("alert_end_test", fallback: "End Test"))
+                            .pmMultilineText(alignment: .center)
+                            .frame(minWidth: PMLayout.alertEndTestButtonMinWidth)
+                    }
+                    .pmButton(role: .secondary)
                 }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity, alignment: .center)
             }
-
-            PMWindowFooter()
         }
         .padding(PMLayout.alertContentPadding)
-        .pmPanel()
-        .padding(PMLayout.alertOuterPadding)
         .id(themeToken)
         .pmWindowBackground()
         .frame(width: PMLayout.alertWidth)

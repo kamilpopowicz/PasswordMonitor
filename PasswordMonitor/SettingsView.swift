@@ -29,6 +29,100 @@ private enum LanguageAssistStatusKind {
     case error
 }
 
+private enum SettingsTab: String, CaseIterable, Identifiable {
+    case general
+    case notifications
+    case directory
+    case advanced
+
+    var id: String { rawValue }
+
+    var symbolName: String {
+        switch self {
+        case .general: return "slider.horizontal.3"
+        case .notifications: return "bell.badge.fill"
+        case .directory: return "network"
+        case .advanced: return "gearshape.2.fill"
+        }
+    }
+
+    var titleKey: String {
+        switch self {
+        case .general: return "settings_tab_general"
+        case .notifications: return "settings_tab_notifications"
+        case .directory: return "settings_tab_directory"
+        case .advanced: return "settings_tab_advanced"
+        }
+    }
+
+    var shortcutKey: KeyEquivalent {
+        switch self {
+        case .general: return "1"
+        case .notifications: return "2"
+        case .directory: return "3"
+        case .advanced: return "4"
+        }
+    }
+}
+
+private struct SettingsSidebarButton: View {
+    let tab: SettingsTab
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: PMLayout.tightSpacing) {
+                Image(systemName: tab.symbolName)
+                    .font(.system(size: PMLayout.settingsSidebarIconSize, weight: .semibold))
+                    .foregroundColor(isSelected ? PMTheme.accent : PMTheme.textSecondary)
+
+                Text(title)
+                    .font(.caption.weight(isSelected ? .semibold : .medium))
+                    .foregroundColor(isSelected ? PMTheme.textPrimary : PMTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(PMLayout.menuButtonMinimumScale)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, PMLayout.settingsSidebarItemPaddingH)
+            .padding(.vertical, PMLayout.settingsSidebarItemPaddingV)
+            .background(
+                RoundedRectangle(cornerRadius: PMLayout.settingsSidebarItemCornerRadius, style: .continuous)
+                    .fill(backgroundColor)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: PMLayout.settingsSidebarItemCornerRadius, style: .continuous)
+                    .stroke(strokeColor, lineWidth: PMLayout.hairlineWidth)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: PMLayout.settingsSidebarItemCornerRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(tab.shortcutKey, modifiers: .command)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var backgroundColor: Color {
+        if isSelected {
+            return PMTheme.accent.opacity(PMTheme.sidebarActiveFillOpacity)
+        }
+        if isHovered {
+            return PMTheme.fieldBackground.opacity(PMTheme.sidebarHoverFillOpacity)
+        }
+        return Color.clear
+    }
+
+    private var strokeColor: Color {
+        isSelected ? PMTheme.accent.opacity(PMTheme.sidebarActiveStrokeOpacity) : Color.clear
+    }
+}
+
 struct SettingsView: View {
     private struct TranslationBatchResult {
         let translations: [String: String]
@@ -44,6 +138,7 @@ struct SettingsView: View {
     @ObservedObject private var updateMonitor = PMUpdateMonitor.shared
 
     // EDYTOWANE wartości (UI)
+    @State private var selectedTab: SettingsTab = .general
     @State private var launchAtLogin = false
     @State private var systemDomain: String?
     @State private var maxPasswordAge = 30
@@ -91,28 +186,27 @@ struct SettingsView: View {
     var body: some View {
         ZStack {
             VStack(spacing: PMLayout.noSpacing) {
-                ScrollView {
-                    PMWindowContentContainer {
-                        VStack(alignment: .leading, spacing: PMLayout.cardSpacing) {
-                            appearanceCard
-                            startupCard
-                            notificationsCard
-                            activeDirectoryCard
-                            languageCard
-                            languageAssistCard
-                            privacyCard
-                            updatesCard
-                            helperStatusCard
+                HStack(alignment: .top, spacing: PMLayout.noSpacing) {
+                    settingsSidebar
+
+                    Divider()
+
+                    ScrollView {
+                        PMWindowContentContainer(minWidth: PMLayout.settingsContentMinWidth) {
+                            VStack(alignment: .leading, spacing: PMLayout.cardSpacing) {
+                                activeTabContent
+                            }
                         }
+                        .padding(.vertical, PMLayout.contentPadding)
                     }
-                    .padding(.vertical, PMLayout.contentPadding)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
 
                 Divider()
                 PMWindowActionBar {
                     footerActions
                 }
-                PMWindowFooterHost()
+                .padding(.bottom, PMLayout.sectionSpacing)
             }
             .blur(radius: aiDetectInProgress ? PMLayout.aiOverlayBlurRadius : 0)
             .allowsHitTesting(!aiDetectInProgress)
@@ -171,6 +265,49 @@ struct SettingsView: View {
         }
     }
 
+    private var settingsSidebar: some View {
+        VStack(spacing: PMLayout.settingsSidebarSpacing) {
+            ForEach(SettingsTab.allCases) { tab in
+                SettingsSidebarButton(
+                    tab: tab,
+                    title: LanguageSettings.localizedString(tab.titleKey),
+                    isSelected: selectedTab == tab
+                ) {
+                    withAnimation(.easeInOut(duration: PMMotion.quickAnimationDuration)) {
+                        selectedTab = tab
+                    }
+                }
+            }
+
+            Spacer(minLength: PMLayout.zeroMinLength)
+        }
+        .padding(.horizontal, PMLayout.compactSpacing)
+        .padding(.vertical, PMLayout.panelPadding)
+        .frame(width: PMLayout.settingsSidebarWidth)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(PMTheme.fieldBackground.opacity(PMTheme.sidebarRailFillOpacity))
+    }
+
+    @ViewBuilder
+    private var activeTabContent: some View {
+        switch selectedTab {
+        case .general:
+            appearanceCard
+            startupCard
+            languageCard
+        case .notifications:
+            notificationsCard
+        case .directory:
+            activeDirectoryCard
+            helperStatusCard
+        case .advanced:
+            updatesCard
+            privacyCard
+            languageAssistCard
+            maintenanceCard
+        }
+    }
+
     private var appearanceCard: some View {
         settingsCard(LanguageSettings.localizedString("settings_section_appearance")) {
             Picker(selection: Binding(
@@ -204,7 +341,6 @@ struct SettingsView: View {
             }
             .font(.caption)
             .foregroundColor(PMTheme.textSecondary)
-            .italic()
         }
     }
 
@@ -220,7 +356,6 @@ struct SettingsView: View {
             Text(LanguageSettings.localizedString("settings_notification_footnote"))
                 .font(.caption)
                 .foregroundColor(PMTheme.textSecondary)
-                .italic()
                 .pmMultilineText()
 
             PMAdaptiveActionRow(spacing: PMLayout.sectionSpacing + PMLayout.microSpacing) {
@@ -244,7 +379,6 @@ struct SettingsView: View {
             Text(LanguageSettings.localizedString("settings_quiet_hours_footnote"))
                 .font(.caption)
                 .foregroundColor(PMTheme.textSecondary)
-                .italic()
                 .pmMultilineText()
 
             PMAdaptiveActionRow(spacing: PMLayout.compactSpacing) {
@@ -284,7 +418,6 @@ struct SettingsView: View {
                 Text(LanguageSettings.localizedString("settings_domain_source_info"))
                     .font(.caption)
                     .foregroundColor(PMTheme.textSecondary)
-                    .italic()
                     .pmMultilineText()
             }
 
@@ -327,7 +460,6 @@ struct SettingsView: View {
             Text(LanguageSettings.localizedString("language_change_footnote"))
                 .font(.caption)
                 .foregroundColor(PMTheme.textSecondary)
-                .italic()
                 .pmMultilineText()
         }
     }
@@ -381,14 +513,12 @@ struct SettingsView: View {
 
             Text(LanguageSettings.localizedString("language_assist_ai_requirements"))
                 .font(.caption)
-                .foregroundColor(PMTheme.danger)
-                .italic()
+                .foregroundColor(PMTheme.textSecondary)
                 .pmMultilineText()
 
             Text(LanguageSettings.localizedString("language_assist_footnote"))
                 .font(.caption)
                 .foregroundColor(PMTheme.textSecondary)
-                .italic()
                 .pmMultilineText()
         }
     }
@@ -402,7 +532,6 @@ struct SettingsView: View {
             Text(LanguageSettings.localizedString("settings_minimal_logging_footnote"))
                 .font(.caption)
                 .foregroundColor(PMTheme.textSecondary)
-                .italic()
                 .pmMultilineText()
         }
     }
@@ -421,7 +550,6 @@ struct SettingsView: View {
             Text(LanguageSettings.localizedString("settings_auto_update_checks_footnote"))
                 .font(.caption)
                 .foregroundColor(PMTheme.textSecondary)
-                .italic()
                 .pmMultilineText()
 
             if let backgroundUpdateErrorText {
@@ -474,18 +602,33 @@ struct SettingsView: View {
         return LanguageSettings.localizedString("update_last_error %@", error)
     }
 
+    private var maintenanceCard: some View {
+        settingsCard(LanguageSettings.localizedString("settings_section_maintenance")) {
+            Text(LanguageSettings.localizedString("settings_maintenance_footnote"))
+                .font(.caption)
+                .foregroundColor(PMTheme.textSecondary)
+                .pmMultilineText()
+
+            settingsDangerActions
+        }
+    }
+
     private var footerActions: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: PMLayout.compactSpacing) {
-                settingsDangerActions
-                Spacer(minLength: PMLayout.compactSpacing)
-                settingsSaveActions
+        HStack(spacing: PMLayout.compactSpacing) {
+            if isDirty {
+                HStack(spacing: PMLayout.tightSpacing) {
+                    Circle()
+                        .fill(PMTheme.accent)
+                        .frame(width: PMLayout.menuStatusIndicatorSize, height: PMLayout.menuStatusIndicatorSize)
+                    Text(LanguageSettings.localizedString("settings_unsaved_changes"))
+                        .font(.caption.weight(.medium))
+                        .foregroundColor(PMTheme.textSecondary)
+                }
             }
 
-            VStack(alignment: .trailing, spacing: PMLayout.compactSpacing) {
-                settingsDangerActions
-                settingsSaveActions
-            }
+            Spacer(minLength: PMLayout.compactSpacing)
+
+            settingsSaveActions
         }
     }
 

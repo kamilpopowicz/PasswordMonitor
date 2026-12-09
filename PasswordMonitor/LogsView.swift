@@ -47,12 +47,9 @@ struct LogsView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .pmContentCard(padding: PMLayout.contentCardCompactPadding)
             }
-            .padding(.bottom, PMLayout.sectionSpacing)
+            .padding(.bottom, PMLayout.contentPadding)
             .layoutPriority(1)
-
-            PMWindowFooterHost()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onAppear {
@@ -82,27 +79,55 @@ struct LogsView: View {
 
     private var controlsCard: some View {
         VStack(alignment: .leading, spacing: PMLayout.controlSpacing) {
-            PMAdaptiveActionRow(spacing: PMLayout.compactSpacing) {
-                logActionButton(LanguageSettings.localizedString("logs_now"), role: isFollowingLatest ? .primary : .secondary) {
-                    isFollowingLatest = true
-                    logStore.reload()
-                    scrollToBottomToken = UUID()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: PMLayout.compactSpacing) {
+                    logCompactActionButton(LanguageSettings.localizedString("logs_now"), role: isFollowingLatest ? .primary : .secondary) {
+                        isFollowingLatest = true
+                        logStore.reload()
+                        scrollToBottomToken = UUID()
+                    }
+
+                    logCompactActionButton(LanguageSettings.localizedString("logs_reload")) {
+                        logStore.reload()
+                    }
+
+                    Spacer(minLength: PMLayout.compactSpacing)
+
+                    logCompactActionButton(LanguageSettings.localizedString("logs_reveal")) {
+                        logStore.revealInFinder()
+                    }
+
+                    logCompactActionButton(LanguageSettings.localizedString("logs_export")) {
+                        logStore.share()
+                    }
+
+                    logCompactActionButton(LanguageSettings.localizedString("logs_clear"), role: .destructive) {
+                        logStore.clear()
+                    }
                 }
 
-                logActionButton(LanguageSettings.localizedString("logs_clear"), role: .destructive) {
-                    logStore.clear()
-                }
+                PMAdaptiveActionRow(spacing: PMLayout.compactSpacing) {
+                    logActionButton(LanguageSettings.localizedString("logs_now"), role: isFollowingLatest ? .primary : .secondary) {
+                        isFollowingLatest = true
+                        logStore.reload()
+                        scrollToBottomToken = UUID()
+                    }
 
-                logActionButton(LanguageSettings.localizedString("logs_reload")) {
-                    logStore.reload()
-                }
+                    logActionButton(LanguageSettings.localizedString("logs_reload")) {
+                        logStore.reload()
+                    }
 
-                logActionButton(LanguageSettings.localizedString("logs_reveal")) {
-                    logStore.revealInFinder()
-                }
+                    logActionButton(LanguageSettings.localizedString("logs_reveal")) {
+                        logStore.revealInFinder()
+                    }
 
-                logActionButton(LanguageSettings.localizedString("logs_export")) {
-                    logStore.share()
+                    logActionButton(LanguageSettings.localizedString("logs_export")) {
+                        logStore.share()
+                    }
+
+                    logActionButton(LanguageSettings.localizedString("logs_clear"), role: .destructive) {
+                        logStore.clear()
+                    }
                 }
             }
 
@@ -139,12 +164,18 @@ struct LogsView: View {
                 }
             }
 
-            Text(LanguageSettings.localizedString("logs_privacy_notice"))
-                .font(.caption)
-                .foregroundColor(PMTheme.textSecondary)
-                .italic()
-                .pmMultilineText()
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .center, spacing: PMLayout.compactSpacing) {
+                Text(LanguageSettings.localizedString("logs_privacy_notice"))
+                    .font(.caption)
+                    .foregroundColor(PMTheme.textSecondary)
+                    .pmMultilineText()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(filteredLineCountText)
+                    .font(.caption.monospacedDigit())
+                    .foregroundColor(PMTheme.textSecondary)
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -213,6 +244,40 @@ struct LogsView: View {
             .help(showSearchField ? LanguageSettings.localizedString("logs_search_close") : LanguageSettings.localizedString("logs_search"))
         }
         .frame(width: showSearchField ? PMLayout.logsCompactSearchColumnWidth : PMLayout.logsSearchButtonWidth, alignment: .trailing)
+    }
+
+    private func logCompactActionButton(
+        _ title: String,
+        role: PMButtonRole = .secondary,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .lineLimit(1)
+                .minimumScaleFactor(PMLayout.menuButtonMinimumScale)
+        }
+        .pmButton(role: role, size: .compact)
+    }
+
+    private var totalNonEmptyLineCount: Int {
+        logStore.content
+            .split(separator: "\n", omittingEmptySubsequences: true)
+            .count
+    }
+
+    private var filteredNonEmptyLineCount: Int {
+        filteredContent
+            .split(separator: "\n", omittingEmptySubsequences: true)
+            .count
+    }
+
+    private var filteredLineCountText: String {
+        let total = totalNonEmptyLineCount
+        let visible = filteredNonEmptyLineCount
+        if selectedLevel == nil && searchText.isEmpty {
+            return LanguageSettings.localizedString("logs_count_total %lld", total)
+        }
+        return LanguageSettings.localizedString("logs_count_filtered %lld %lld", visible, total)
     }
 
     private func logActionButton(
