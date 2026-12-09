@@ -1818,4 +1818,58 @@ final class PasswordMonitorCoreTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(innerContentWidth, 400)
         XCTAssertGreaterThan(PMLayout.passwordKeychainHelpMinHeight, 0)
     }
+
+    func testStatusSeverityRespectsCustomWarningThreshold() {
+        XCTAssertEqual(PasswordExpirationMath.statusSeverity(daysRemaining: 15, warningThreshold: 14), .healthy)
+        XCTAssertEqual(PasswordExpirationMath.statusSeverity(daysRemaining: 14, warningThreshold: 14), .warning)
+        XCTAssertEqual(PasswordExpirationMath.statusSeverity(daysRemaining: 4, warningThreshold: 14), .warning)
+        XCTAssertEqual(PasswordExpirationMath.statusSeverity(daysRemaining: 3, warningThreshold: 14), .critical)
+        XCTAssertEqual(PasswordExpirationMath.statusSeverity(daysRemaining: 0, warningThreshold: 7), .critical)
+        XCTAssertEqual(PasswordExpirationMath.statusSeverity(daysRemaining: -2, warningThreshold: 7), .critical)
+        XCTAssertEqual(PasswordExpirationMath.statusSeverity(daysRemaining: 2, warningThreshold: 2), .critical)
+        XCTAssertEqual(PasswordExpirationMath.statusSeverity(daysRemaining: 3, warningThreshold: 2), .healthy)
+    }
+
+    func testRemainingProgressClampsBetweenZeroAndOne() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let expiry = start.addingTimeInterval(30 * 86_400)
+
+        XCTAssertEqual(
+            PasswordExpirationMath.remainingProgress(lastSetDate: start, expiryDate: expiry, at: start),
+            1.0,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            PasswordExpirationMath.remainingProgress(
+                lastSetDate: start,
+                expiryDate: expiry,
+                at: start.addingTimeInterval(15 * 86_400)
+            ),
+            0.5,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            PasswordExpirationMath.remainingProgress(
+                lastSetDate: start,
+                expiryDate: expiry,
+                at: expiry.addingTimeInterval(3600)
+            ),
+            0.0,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            PasswordExpirationMath.remainingProgress(lastSetDate: expiry, expiryDate: start, at: start),
+            0.0,
+            accuracy: 0.0001
+        )
+    }
+
+    func testSettingsSidebarMetricsLeaveRoomForContent() {
+        let requiredMinWidth = PMLayout.settingsSidebarWidth
+            + PMLayout.hairlineWidth
+            + PMLayout.settingsContentMinWidth
+            + (PMLayout.windowContentHorizontalPadding * 2)
+        XCTAssertLessThanOrEqual(requiredMinWidth, PMLayout.settingsWindowMinWidth)
+        XCTAssertGreaterThanOrEqual(PMLayout.settingsSidebarWidth, 96)
+    }
 }

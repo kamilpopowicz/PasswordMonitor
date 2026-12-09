@@ -88,7 +88,7 @@ public struct PMButtonStyle: ButtonStyle {
         case .secondary:
             return PMTheme.fieldBackground.opacity(isPressed ? PMControlMetrics.pressedFillOpacity : PMControlMetrics.restingFillOpacity)
         case .destructive:
-            return PMTheme.danger.opacity(isPressed ? PMControlMetrics.pressedFillOpacity : PMControlMetrics.restingFillOpacity)
+            return PMTheme.dangerButtonFill.opacity(isPressed ? PMControlMetrics.pressedFillOpacity : PMControlMetrics.restingFillOpacity)
         case .ghost:
             return Color.clear
         }

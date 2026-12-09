@@ -104,7 +104,7 @@ struct PasswordMonitorApp: App {
                 .environmentObject(languageSettings)
                 .environmentObject(updateRequestCenter)
                 .environment(\.locale, languageSettings.locale)
-                .pmWindowMinSize()
+                .pmWindowMinSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
                 .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
                 .pmWindowBackground(reduced: themeManager.isApplyingTheme)
                 .pmThemeApplying(themeManager.isApplyingTheme)

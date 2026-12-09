@@ -20,26 +20,64 @@ struct MenuBarView: View {
 
     @ObservedObject private var notificationManager = NotificationManager.shared
     @ObservedObject private var updateMonitor = PMUpdateMonitor.shared
+    @AppStorage("warning_threshold") private var warningThreshold = 7
 
     @State private var isChecking = false
     @State private var lastMenuRefreshAt: Date = .distantPast
 
+    private var currentSeverity: PasswordStatusSeverity {
+        guard let info = notificationManager.latestPasswordInfo else { return .healthy }
+        return PasswordExpirationMath.statusSeverity(
+            daysRemaining: info.currentDaysUntilExpiration,
+            warningThreshold: warningThreshold
+        )
+    }
+
+    private func severityColor(_ severity: PasswordStatusSeverity) -> Color {
+        switch severity {
+        case .healthy:
+            return PMTheme.success
+        case .warning:
+            return PMTheme.warning
+        case .critical:
+            return PMTheme.danger
+        @unknown default:
+            return PMTheme.warning
+        }
+    }
+
     var body: some View {
+        let shouldPrioritizePasswordChange = currentSeverity != .healthy && canChangePasswordNow
+
         VStack(alignment: .leading, spacing: PMLayout.sectionSpacing) {
             statusBlock
 
             VStack(spacing: PMLayout.compactSpacing) {
-                menuButton(LanguageSettings.localizedString("menu_check_now"), role: .primary) {
-                    checkPasswordNow()
-                }
-                .disabled(isChecking)
+                if shouldPrioritizePasswordChange {
+                    menuButton(LanguageSettings.localizedString("menu_change_password"), role: .primary) {
+                        Logger.shared.logLocalized("log_menu_change_password_selected")
+                        dismiss()
+                        PasswordChangeHelper.requestPasswordChange()
+                    }
+                    .disabled(!canChangePasswordNow)
 
-                menuButton(LanguageSettings.localizedString("menu_change_password")) {
-                    Logger.shared.logLocalized("log_menu_change_password_selected")
-                    dismiss()
-                    PasswordChangeHelper.requestPasswordChange()
+                    menuButton(LanguageSettings.localizedString("menu_check_now"), role: .secondary) {
+                        checkPasswordNow()
+                    }
+                    .disabled(isChecking)
+                } else {
+                    menuButton(LanguageSettings.localizedString("menu_check_now"), role: .primary) {
+                        checkPasswordNow()
+                    }
+                    .disabled(isChecking)
+
+                    menuButton(LanguageSettings.localizedString("menu_change_password"), role: .secondary) {
+                        Logger.shared.logLocalized("log_menu_change_password_selected")
+                        dismiss()
+                        PasswordChangeHelper.requestPasswordChange()
+                    }
+                    .disabled(!canChangePasswordNow)
                 }
-                .disabled(!canChangePasswordNow)
             }
 
             VStack(spacing: PMLayout.compactSpacing) {
@@ -58,17 +96,15 @@ struct MenuBarView: View {
 
             Divider()
 
-            VStack(spacing: PMLayout.compactSpacing) {
+            HStack(spacing: PMLayout.compactSpacing) {
                 menuButton(LanguageSettings.localizedString("menu_about_menubar"), role: .ghost) {
                     presentWindow(id: AppWindowID.about)
                 }
 
-                menuButton(LanguageSettings.localizedString("menu_quit"), role: .destructive) {
+                menuButton(LanguageSettings.localizedString("menu_quit"), role: .ghost) {
                     NSApplication.shared.terminate(nil)
                 }
             }
-
-            copyrightText
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .pmMenuBarPanel()
@@ -99,7 +135,12 @@ struct MenuBarView: View {
     private var statusBlock: some View {
         VStack(alignment: .leading, spacing: PMLayout.compactSpacing) {
             if let info = notificationManager.latestPasswordInfo {
-                let daysRemaining = info.currentDaysUntilExpiration
+                let severity = currentSeverity
+                let statusColor = severityColor(severity)
+                let progress = PasswordExpirationMath.remainingProgress(
+                    lastSetDate: info.lastSetDate,
+                    expiryDate: info.expiryDate
+                )
 
                 HStack(alignment: .center, spacing: PMLayout.compactSpacing) {
                     Text(LanguageSettings.localizedString("menu_password_expires_title"))
@@ -115,7 +156,7 @@ struct MenuBarView: View {
                 VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
                     Text(menuBarCountdownText(for: info.expiryDate))
                         .font(.system(size: PMLayout.menuStatusNumberSize, weight: .semibold, design: .rounded))
-                        .foregroundColor(daysRemaining <= 7 ? PMTheme.danger : PMTheme.success)
+                        .foregroundColor(statusColor)
                         .pmMultilineText()
 
                     PMExpiryDateLineView(
@@ -126,6 +167,17 @@ struct MenuBarView: View {
                         alignment: .leading
                     )
                 }
+
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: PMLayout.menuStatusProgressCornerRadius, style: .continuous)
+                            .fill(PMTheme.fieldStroke.opacity(PMTheme.progressTrackOpacity))
+                        RoundedRectangle(cornerRadius: PMLayout.menuStatusProgressCornerRadius, style: .continuous)
+                            .fill(statusColor)
+                            .frame(width: max(PMLayout.menuStatusProgressHeight, proxy.size.width * progress))
+                    }
+                }
+                .frame(height: PMLayout.menuStatusProgressHeight)
 
                 Divider()
 
@@ -208,18 +260,6 @@ struct MenuBarView: View {
             Spacer(minLength: PMLayout.zeroMinLength)
         }
         .padding(.horizontal, PMLayout.microSpacing)
-    }
-
-    private var copyrightText: some View {
-        VStack(spacing: PMLayout.microSpacing) {
-            Text("Copyright (c) 2026 Kamil Popowicz.")
-            Text("All rights reserved.")
-        }
-        .font(.caption2)
-        .foregroundColor(PMTheme.textSecondary)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .multilineTextAlignment(.center)
-        .padding(.top, PMLayout.microSpacing)
     }
 
     private func menuButton(

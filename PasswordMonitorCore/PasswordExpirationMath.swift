@@ -23,7 +23,39 @@ public enum MenuBarRemainingUnit: Equatable {
     case minutes(Int)
 }
 
+public enum PasswordStatusSeverity: Equatable {
+    case healthy
+    case warning
+    case critical
+}
+
 public enum PasswordExpirationMath {
+    public static func statusSeverity(
+        daysRemaining: Int,
+        warningThreshold: Int = 7
+    ) -> PasswordStatusSeverity {
+        let effectiveWarning = max(1, warningThreshold)
+        let criticalCutoff = min(3, effectiveWarning)
+        if daysRemaining <= criticalCutoff {
+            return .critical
+        }
+        if daysRemaining <= effectiveWarning {
+            return .warning
+        }
+        return .healthy
+    }
+
+    public static func remainingProgress(
+        lastSetDate: Date,
+        expiryDate: Date,
+        at referenceDate: Date = Date()
+    ) -> Double {
+        let totalDuration = expiryDate.timeIntervalSince(lastSetDate)
+        guard totalDuration > 0 else { return 0 }
+        let remaining = expiryDate.timeIntervalSince(referenceDate)
+        return min(1, max(0, remaining / totalDuration))
+    }
+
     public static func daysRemaining(
         until expirationDate: Date,
         from referenceDate: Date = Date(),

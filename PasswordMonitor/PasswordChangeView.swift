@@ -46,7 +46,7 @@ struct PasswordChangeView: View {
 
                     strengthPanel
 
-                    if let validationMessage = model.validationMessage {
+                    if let validationMessage = model.visibleValidationMessage {
                         MessageBanner(message: validationMessage, kind: .warning)
                     }
 
@@ -63,7 +63,6 @@ struct PasswordChangeView: View {
                         )
                     }
                 }
-                .pmContentCard()
             }
 
             PMWindowActionBar {
@@ -113,12 +112,15 @@ struct PasswordChangeView: View {
                 .applyPreferredColorScheme(PMTheme.preferredColorSchemeFromDefaults)
         }
         .onChange(of: model.currentPassword) {
+            model.markInteracted()
             model.resetResultIfNeeded()
         }
         .onChange(of: model.newPassword) {
+            model.markInteracted()
             model.resetResultIfNeeded()
         }
         .onChange(of: model.confirmPassword) {
+            model.markInteracted()
             model.resetResultIfNeeded()
         }
         .padding(.vertical, PMLayout.windowContentHorizontalPadding)
@@ -129,16 +131,36 @@ struct PasswordChangeView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
-            Text(PasswordChangeCopy.title)
-                .font(.title2.weight(.semibold))
-                .foregroundColor(PMTheme.textPrimary)
-                .pmMultilineText()
+        VStack(alignment: .leading, spacing: PMLayout.compactSpacing) {
+            VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
+                Text(PasswordChangeCopy.title)
+                    .font(.title2.weight(.semibold))
+                    .foregroundColor(PMTheme.textPrimary)
+                    .pmMultilineText()
 
-            Text(PasswordChangeCopy.subtitle)
-                .font(.subheadline)
-                .foregroundColor(PMTheme.textSecondary)
-                .pmMultilineText()
+                Text(PasswordChangeCopy.subtitle)
+                    .font(.subheadline)
+                    .foregroundColor(PMTheme.textSecondary)
+                    .pmMultilineText()
+            }
+
+            HStack(spacing: PMLayout.tightSpacing) {
+                Image(systemName: "person.crop.circle.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(PMTheme.accent)
+                Text(model.accountContextLabel)
+                    .font(.caption.weight(.medium))
+                    .foregroundColor(PMTheme.textPrimary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, PMLayout.accountBadgeHorizontalPadding)
+            .padding(.vertical, PMLayout.accountBadgeVerticalPadding)
+            .background(PMTheme.accent.opacity(PMTheme.accountBadgeFillOpacity))
+            .clipShape(RoundedRectangle(cornerRadius: PMLayout.accountBadgeCornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: PMLayout.accountBadgeCornerRadius, style: .continuous)
+                    .stroke(PMTheme.accent.opacity(PMTheme.accountBadgeStrokeOpacity), lineWidth: PMLayout.hairlineWidth)
+            )
         }
     }
 
@@ -191,7 +213,27 @@ final class PasswordChangeViewModel: ObservableObject {
     @Published var confirmPassword = ""
     @Published var isPasswordRevealed = false
     @Published private(set) var isSubmitting = false
+    @Published private(set) var hasUserInteracted = false
     @Published private var resultState: PasswordChangeResultState = .idle
+
+    var accountContextLabel: String {
+        let user = NSUserName()
+        if let domain = SystemADDomainResolver.currentDomain(), !domain.isEmpty {
+            return "\(user) @ \(domain)"
+        }
+        return user
+    }
+
+    var visibleValidationMessage: String? {
+        guard hasUserInteracted else { return nil }
+        return validationMessage
+    }
+
+    func markInteracted() {
+        if !hasUserInteracted {
+            hasUserInteracted = true
+        }
+    }
 
     private let manager = PasswordChangeManager()
     private let keychainSyncManager = KeychainPasswordSyncManager()
