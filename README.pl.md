@@ -18,6 +18,7 @@
   <img src="https://img.shields.io/badge/macOS-14.0%2B-0071E3?logo=apple&logoColor=white" alt="Platforma: macOS 14.0+" />
   <img src="https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white" alt="Język: Swift 5" />
   <a href="LICENSE"><img src="https://img.shields.io/github/license/kamilpopowicz/PasswordMonitor" alt="Licencja: MIT" /></a>
+  <a href="#instalacja"><img src="https://img.shields.io/badge/Instalacja-Szybki%20start-2EA043" alt="Zainstaluj PasswordMonitor" /></a>
 </p>
 
 ---
@@ -88,7 +89,7 @@
 - Bezpośrednia dystrybucja aktualizacji z wydań GitHub Releases bez zewnętrznych zależności.
 - Każde archiwum aktualizacji jest przed zastąpieniem pakietu aplikacji weryfikowane kryptograficznie skrótem SHA-256 oraz podpisanym manifestem Ed25519.
 - Dwa poziomy pilności: zwykłe aktualizacje (`normal`) informują dyskretnym banerem i odznaką; krytyczne (`critical`) zabezpieczają użytkownika, blokując standardowe widoki do momentu instalacji.
-- Przemyślane sprawdzanie w tle z deduplikacją zapytań, tygodniowym cooldownem przy sukcesie i godzinnym przy błędach sieciowych.
+- Przemyślane sprawdzanie w tle z deduplikacją zapytań, dobowym (24h) cooldownem przy sukcesie i godzinnym przy błędach sieciowych.
 
 ---
 
@@ -178,37 +179,6 @@ Po zmianie hasła w Active Directory lokalny plik pęku kluczy `login.keychain-d
   - `PM-PWD-010`: Zmiana hasła anulowana lub przekroczono limit czasu
   - `PM-KCH-001` – `PM-KCH-008`: Kody statusu dostępu, blokady i synchronizacji pęku kluczy
 </details>
-
----
-
-## Budowanie ze źródeł
-
-Do skompilowania i uruchomienia testów PasswordMonitor wymagany jest macOS 14+ oraz Xcode 15+. Nie są potrzebne certyfikaty deweloperskie Apple.
-
-```bash
-# Sklonuj repozytorium
-git clone https://github.com/kamilpopowicz/PasswordMonitor.git
-cd PasswordMonitor
-
-# Sprawdź spójność tokenów graficznych (Theme Guard)
-python3 scripts/check_theme_guard.py
-
-# Uruchom testy jednostkowe
-xcodebuild test \
-  -project PasswordMonitor.xcodeproj \
-  -scheme PasswordMonitorCore \
-  -destination 'platform=macOS' \
-  -derivedDataPath /private/tmp/PasswordMonitorDerivedData \
-  CODE_SIGNING_ALLOWED=NO \
-  ENABLE_PREVIEWS=NO
-
-# Zbuduj aplikację w konfiguracji Debug
-xcodebuild build \
-  -project PasswordMonitor.xcodeproj \
-  -scheme PasswordMonitor \
-  -configuration Debug \
-  CODE_SIGNING_ALLOWED=NO
-```
 
 ---
 
