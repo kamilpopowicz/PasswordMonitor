@@ -5,7 +5,6 @@ Penpot remains the visual source of truth for UX intent, while code is the forma
 
 Current Task 8 status: `verified_complete`.
 Last attempted Penpot verification: `2026-05-30 23:37 Europe/Warsaw` (MCP healthy, canonical-board verification pass).
-Formal verification report: `docs/task8-penpot-verification-report.md`.
 
 ## Task 8 verification workflow
 

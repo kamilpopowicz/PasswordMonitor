@@ -5,17 +5,14 @@
 
 ### Added
 
-* **expiry:** show expiration date and weekday highlight ([7cd2787](https://github.com/kamilpopowicz/PasswordMonitor/commit/7cd2787d9dd143d3fa516b91bcad59319d85581c))
+* **expiry:** show expiration date and weekday highlight ([#61](https://github.com/kamilpopowicz/PasswordMonitor/issues/61)) ([7cd2787](https://github.com/kamilpopowicz/PasswordMonitor/commit/7cd2787d9dd143d3fa516b91bcad59319d85581c))
 
 
 ### Fixed
 
-* **menubar:** fix popover gap, outer frame, and checking flicker ([#68](https://github.com/kamilpopowicz/PasswordMonitor/issues/68)) ([4b8290b](https://github.com/kamilpopowicz/PasswordMonitor/commit/4b8290b9d0a43f3919952cb24ad9342dc9c10b72))
-
-
-### Changed
-
-* migracja z @Observable do ObservableObject i naprawa lokalizacji ([6d6815a](https://github.com/kamilpopowicz/PasswordMonitor/commit/6d6815a9d58bc713b57376edfe8800fdaf411092))
+* **keychain:** fix help sheet layout and card styling ([#62](https://github.com/kamilpopowicz/PasswordMonitor/issues/62)) ([76af9d3](https://github.com/kamilpopowicz/PasswordMonitor/commit/76af9d3207319e36be00a2f4e62d34c62fbce9ad))
+* **menubar:** fix popover gap, outer frame, and checking flicker ([#63](https://github.com/kamilpopowicz/PasswordMonitor/issues/63)) ([4b8290b](https://github.com/kamilpopowicz/PasswordMonitor/commit/4b8290b9d0a43f3919952cb24ad9342dc9c10b72))
+* clean up Swift and Xcode build warnings and document SecKeychain deprecations ([#54](https://github.com/kamilpopowicz/PasswordMonitor/issues/54)) ([96a78f5](https://github.com/kamilpopowicz/PasswordMonitor/commit/96a78f5c190415366c95e172277b3ffab5d59c10))
 
 ## [1.11.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.9.3...v1.11.0) (2026-12-08)
 
@@ -31,45 +28,6 @@
 * **menubar:** fix popover gap, outer frame, and checking flicker ([#63](https://github.com/kamilpopowicz/PasswordMonitor/issues/63)) ([4b8290b](https://github.com/kamilpopowicz/PasswordMonitor/commit/4b8290b9d0a43f3919952cb24ad9342dc9c10b72))
 
 All notable changes to this project will be documented in this file.
-
-## Unreleased
-
-### Added
-- Dashboard UX implementation contract for the 2.0 self-service direction, separating app destinations, service modules, dashboard tiles, and motion rules.
-- Formal future-module runtime contract for `hrPortal` and `networkDrives`:
-  - runtime/auth/connectivity states,
-  - presentation modes and allowed actions,
-  - deterministic state-to-severity mapping,
-  - placeholder snapshots for stable UI bootstrap before backend integration.
-- Contract integrity validator for service modules to catch mapping/action drift early.
-- Stable localization keys for dashboard module status messages (`statusKey`) consumed by UI adapters.
-- `docs/dashboard-ux-implementation-contract.md` as the canonical implementation-facing UX contract.
-- `docs/task8-penpot-verification-report.md` as an operational proof artifact for Penpot canonical-board verification.
-
-### Changed
-- Neutralized `loading` module severity (`loading -> healthy`) to avoid warning-color semantics for non-error states.
-- Moved dashboard module status copy out of Core runtime models into UI localization resources (`Localizable.xcstrings`) via adapter mapping.
-- Synchronized Penpot canonical boards/component naming with the final 2.0 semantic model and completed canonical-board verification (instance-only + naming policy pass).
-- Added formal Task 8 verification workflow states (`ready_for_verify`, `verified_complete`, `blocked_mcp`) in contract documentation.
-
-### Tests
-- Added dedicated regression tests for:
-  - severity thresholds,
-  - dashboard tile layout anchors/radii invariants,
-  - reduce-motion defaults,
-  - destination and tile color maps,
-  - tile-to-service-module mapping,
-  - service-module destination mapping,
-  - presentation contract coverage,
-  - placeholder snapshot coverage,
-  - stable status localization key mapping,
-  - service-module contract integrity validation.
-
-### Deferred / Rejected (2.0 scope boundaries)
-- Rejected for this cycle: full free-form bubble physics as a hard runtime requirement; 2.0 keeps deterministic anchors, scales, and motion bounds.
-- Deferred: production backend/API integration for `hrPortal` and `networkDrives` (current state is formal placeholder contract only).
-- Deferred: separate top-level navigation destinations for `hrPortal` and `networkDrives`; in 2.0 they remain Home-dashboard modules.
-- Rejected for this cycle: localization/user-facing copy stored in Core contract models (moved to UI localization layer by design).
 
 ## PasswordMonitor 1.9.3
 

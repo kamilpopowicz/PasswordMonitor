@@ -2,7 +2,7 @@
 //  LocalizationRetryManager.swift
 //  PasswordMonitor
 //
-//  Created by Codex on 08/04/2026.
+//  Created by Kamil Popowicz on 08/04/2026.
 //
 
 import Foundation

@@ -2,7 +2,7 @@
 //  AboutView.swift
 //  PasswordMonitor
 //
-//  Created by Codex on 14/05/2026.
+//  Created by Kamil Popowicz on 14/05/2026.
 //
 
 import SwiftUI

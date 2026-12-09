@@ -1,11 +1,18 @@
-plan2.md
-plan3.md
-raport.md
-plan-done/
-version for Kerberos SSO/
-scripts/check_localizations.py
-DIAGNOSTIC.md
-QA-checklist-1.5.md
-QA-reduce-ad-refresh.md
-.claude/
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+DerivedData/
 build/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Local git worktrees
+.worktrees/

@@ -2,7 +2,7 @@
 //  DashboardStatusCopy.swift
 //  PasswordMonitor
 //
-//  Created by Codex on 31/05/2026.
+//  Created by Kamil Popowicz on 31/05/2026.
 //
 
 import Foundation

@@ -2,7 +2,7 @@
 //  PasswordChangeView.swift
 //  PasswordMonitor
 //
-//  Created by Codex on 21/05/2026.
+//  Created by Kamil Popowicz on 21/05/2026.
 //
 
 import SwiftUI

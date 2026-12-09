@@ -9,7 +9,7 @@ Use this checklist for the first real release and for later release runs.
 5. Confirm the GitHub Environment `release-signing` exists and contains `UPDATE_MANIFEST_PRIVATE_KEY_BASE64`.
 6. Confirm the `v*` repository ruleset is active and blocks force-move/deletion.
 7. Push the version/build changes to `main`.
-8. Confirm the auto-tag workflow creates the expected tag, for example `v1.8.0`.
+8. Confirm the auto-tag workflow creates the expected tag, for example `v1.12.0` (matching the target SemVer).
 9. Wait for the release workflow to finish:
    - tests
    - build
@@ -34,5 +34,5 @@ Use this checklist for the first real release and for later release runs.
     - helper is active
     - menu bar is present
     - About shows the new version
-13. Close issue #36 only after the smoke test passes on a real release.
+13. Close milestone tracking issues only after the smoke test passes on a real release.
 14. If this release follows a key rotation window, keep the old signing key trusted until the next shipped release no longer needs it.

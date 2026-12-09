@@ -1,156 +1,227 @@
-# PasswordMonitor
-
 <p align="center">
-  <img src="PasswordMonitor/Assets.xcassets/AppIcon.appiconset/icon_256.png" alt="PasswordMonitor app icon" width="128" />
+  <strong>English</strong> · <a href="README.pl.md">Polski</a>
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/github/v/release/kamilpopowicz/PasswordMonitor?label=release" />
-  <img alt="License" src="https://img.shields.io/github/license/kamilpopowicz/PasswordMonitor" />
-  <img alt="Platform" src="https://img.shields.io/badge/platform-macOS-black" />
-  <img alt="Swift" src="https://img.shields.io/badge/swift-5-F05138" />
+  <img src="PasswordMonitor/Assets.xcassets/AppIcon.appiconset/icon_128@2x.png" width="96" height="96" alt="PasswordMonitor icon" />
 </p>
 
-PasswordMonitor is a macOS menu bar app that helps users keep track of corporate password expiration. It checks Active Directory metadata, notifies you ahead of expiration, lets AD/mobile users change their domain password from the app, and can run automatically in the background via a login item helper even when the main app is closed.
+<h1 align="center">PasswordMonitor</h1>
 
-This repository currently provides **direct-distribution builds** produced through GitHub Releases only. GitHub Packages is not used for app distribution. Depending on your local setup, the builds may be ad hoc signed, so Gatekeeper can show a warning and users must open the app manually (right‑click → Open).
+<p align="center">
+  Native macOS menu bar app for monitoring Active Directory password expiration, avoiding weekend lockouts, and changing AD passwords with automatic login keychain sync.
+</p>
 
-This project is open source under the MIT License. You can use, modify, and redistribute it, but the copyright notice and license text must remain with the code.
-
-Author: Kamil Popowicz
-
-Current version: **1.9.3**
+<p align="center">
+  <a href="https://github.com/kamilpopowicz/PasswordMonitor/releases"><img src="https://img.shields.io/github/v/release/kamilpopowicz/PasswordMonitor?display_name=tag&sort=semver" alt="Latest Release" /></a>
+  <a href="https://github.com/kamilpopowicz/PasswordMonitor/actions/workflows/pr-tests.yml"><img src="https://github.com/kamilpopowicz/PasswordMonitor/actions/workflows/pr-tests.yml/badge.svg" alt="PR Tests CI" /></a>
+  <img src="https://img.shields.io/badge/macOS-14.0%2B-0071E3?logo=apple&logoColor=white" alt="Platform: macOS 14.0+" />
+  <img src="https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white" alt="Language: Swift 5" />
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/kamilpopowicz/PasswordMonitor" alt="License: MIT" /></a>
+</p>
 
 ---
 
-## Quick Start (No Certificate)
+<p align="center">
+  <img src="docs/assets/en/menubar-showcase.png" alt="PasswordMonitor menu bar popover in Dark Mode (healthy status) and Light Mode (Weekend Guard)" width="760" />
+  <br />
+  <sub><em>Menu bar popover in Dark Mode (healthy countdown) and Light Mode with Weekend Guard highlighting a Friday expiry in red.</em></sub>
+</p>
 
-### 1) Install
-Download the latest release and install it into `/Applications` in one command:
+---
+
+## Key Features
+
+### Expiry Monitoring, Modal Alerts & Weekend Guard
+
+- Live countdown displayed in days, and in hours/minutes when under 24 hours, together with the exact expiration date and day of the week.
+- **Weekend Guard**: If password expiration falls between Friday 16:00 and Monday 08:00, the weekday is highlighted in bold red so you can change your password before leaving work and avoid weekend or Monday morning lockouts.
+- Automatic AD node resolution maps the user's bound Active Directory domain and reads `SMBPasswordLastSet` directly via OpenDirectory.
+- Dedicated modal expiration alert with a live `HH:MM:SS` countdown, 3-hour snooze (safely overridden when the scheduled notification time arrives), and built-in step-by-step login keychain sync guidance.
+
+<p align="center">
+  <img src="docs/assets/en/alert-keychain-showcase.png" alt="Modal expiration alert with live countdown and Keychain password sync help card" width="800" />
+  <br />
+  <sub><em>Modal expiration alert showing live countdown with Weekend Guard highlight, alongside the built-in login keychain sync guide.</em></sub>
+</p>
+
+### In-App Active Directory Password Change & Keychain Sync
+
+- Change Active Directory and mobile account passwords directly inside the app without opening System Settings or web portals.
+- Real-time password strength analyzer with domain policy compliance checks (minimum length, character classes, previous password reuse).
+- Pre-flight connection check verifies domain controller availability before opening the change dialog.
+- Automatic `login` keychain synchronization updates your local keychain password immediately after a successful AD password change, with safe retry and non-leaking diagnostic codes (`PM-PWD-*`, `PM-KCH-*`).
+
+<p align="center">
+  <img src="docs/assets/en/password-change-showcase.png" alt="In-app Active Directory password change dialog with live strength meter and automatic login keychain sync" width="680" />
+  <br />
+  <sub><em>Native domain password change dialog with real-time strength analysis, policy feedback, and automatic login keychain synchronization.</em></sub>
+</p>
+
+### Background Helper, Active Directory & Notification Settings
+
+- Lightweight background agent registered via modern macOS `SMAppService` (`popo.PasswordMonitorHelperApp`) that runs automatic checks on user login, system wake, hourly cadence, and at your configured daily notification time.
+- Read-only bound Active Directory domain detection with configurable maximum password age and warning threshold (default: 7 days).
+- Configurable daily notification time, **Quiet Hours** (skips background checks overnight while still honoring the scheduled notification slot), smart alert suppression while the app is active, and a one-click **Test notification** action.
+
+<p align="center">
+  <img src="docs/assets/en/settings-showcase.png" alt="Settings cards for Active Directory domain thresholds and Notifications with Quiet Hours" width="800" />
+  <br />
+  <sub><em>Active Directory and Notifications settings: automatic bound-domain detection, password age &amp; warning thresholds, daily alert time, and Quiet Hours.</em></sub>
+</p>
+
+### Diagnostic Logs, Privacy & Native macOS Design
+
+- **Built-in Logs Window**: Color-coded real-time diagnostic viewer with severity filters (`All`, `Info`, `Warning`, `Error`, `Debug`), instant search, configurable auto-refresh (`Immediate`, `1 min`, `5 min`), and one-click Finder reveal or export.
+- **100% Local & Zero Telemetry**: No remote analytics, tracking, or telemetry of any kind.
+- **Security by Design**: Passwords, new password entries, keychain items, and raw directory command outputs are never written to logs or stdout; all logs, locks, and caches use owner-only permissions (`0600` / `0700`).
+- Native SwiftUI & AppKit interface supporting Dark Mode, Light Mode, and Auto theme switching, with full English and Polish localization switchable at runtime.
+
+<p align="center">
+  <img src="docs/assets/en/logs-showcase.png" alt="Local diagnostic logs window with level filters, auto-refresh controls, and privacy notice" width="800" />
+  <br />
+  <sub><em>Built-in diagnostic logs viewer with color-coded severity levels, search, auto-refresh controls, and strict no-PII logging.</em></sub>
+</p>
+
+### Cryptographically Verified Auto-Updater
+
+- Direct updates distributed via GitHub Releases with zero external dependencies.
+- Every update archive is cryptographically verified against a SHA-256 hash and an Ed25519-signed manifest before replacing the application bundle.
+- Dual update urgency: `normal` updates notify subtly via macOS banners and in-app badges; `critical` updates safeguard users by pausing regular views until updated.
+- Intelligent background checks with request-scoped in-flight deduplication, weekly success cooldowns, and hourly failure retries.
+
+---
+
+## Requirements
+
+- **Operating System**: macOS 14.0 (Sonoma) or newer.
+- **Account Type**: Active Directory mobile account or domain-bound macOS user account for live password expiration queries and in-app password changes.
+- **Offline / Remote Behavior**: When away from corporate Wi-Fi or disconnected from VPN, PasswordMonitor continues running, displaying cached expiration data, local logs, and status information. Domain password changes require network connectivity to the domain controller (or VPN).
+
+---
+
+## Installation
+
+### Option 1: Quick Install via Terminal (Recommended)
+
+Run the following command in Terminal to download the latest release and install it into `/Applications`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/kamilpopowicz/PasswordMonitor/main/scripts/install.sh | bash
 ```
 
-If you prefer not to run a remote install script, download the `.zip` from Releases and drag `PasswordMonitor.app` into `/Applications`.
+### Option 2: Manual Download
 
-### 2) First Launch (Gatekeeper)
-Because the app is unsigned, macOS will block it by default. To run it:
+1. Download `PasswordMonitor.app.zip` and `PasswordMonitor.app.zip.sha256` from the [Latest GitHub Release](https://github.com/kamilpopowicz/PasswordMonitor/releases/latest).
+2. (Optional) Verify the archive integrity in Terminal:
+   ```bash
+   shasum -a 256 -c PasswordMonitor.app.zip.sha256
+   ```
+3. Unzip `PasswordMonitor.app.zip` and move `PasswordMonitor.app` to your `/Applications` directory.
 
-- Right‑click the app → **Open** → **Open**
+### Gatekeeper Note
 
-This is required only the first time.
+Direct distribution builds are ad-hoc signed. On first launch, macOS Gatekeeper may display a prompt stating that the developer cannot be verified.
 
-### 3) Enable Background Helper
-If you want automatic checks:
+To open the app:
+- **Right-click** (or Control-click) `PasswordMonitor.app` in `/Applications` → select **Open** → click **Open** in the confirmation dialog.
+- Alternatively, remove the quarantine attribute via Terminal:
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/PasswordMonitor.app
+  ```
 
-`System Settings → General → Login Items → Allow in Background`
+### Enabling the Background Helper
 
-### 4) Updates
-PasswordMonitor checks for app updates automatically in the background on launch, activation, menu open, wake, and helper startup. Regular updates show a macOS notification plus a subtle in-app badge in each window; critical updates pause password-expiration notifications and block regular app views until the update is installed.
-Open **About PasswordMonitor...** or use **Settings → Check for updates** to go to the shared update panel.
-The About window remains the detailed place for update status, verification, and installation, while update badges and notifications start installation directly.
-Updates are verified with both SHA256 and a signed manifest before the app bundle is replaced. Release manifests can mark updates as `normal` or `critical`.
-See [RELEASE.md](RELEASE.md) for the maintainer-facing release pipeline.
-
----
-
-## Features
-- Menu bar UI with at‑a‑glance password status
-- Menu bar actions that open standalone windows close the popover first, while **Check now** stays inline and keeps the menu visible during refresh
-- Background helper checks on login, wake, hourly cadence, and the configured notification time
-- App startup cleans up stale helper processes from older app bundles so only the current embedded helper can own scheduled alerts
-- Background helper is launched immediately after registration (no logout/restart required) and receives setting changes in real time via a shared preference suite
-- Helper refreshes use a request-scoped ID so the same scheduled/wake/manual cycle cannot re-enter the alert path twice
-- Alerts and snooze support for expiring passwords
-- Automatic helper alerts stay silent while `PasswordMonitor.app` is active; the alert is only surfaced when the main app is inactive
-- Duplicate alerts for the same `expirationDate` are suppressed for a short window, and the scheduled notification slot is only handled once so a single trigger cannot surface twice in a row
-- Snooze state and “shown today” persist across relaunch and are shared between the main app and helper
-- Manual checks and the configured notification time can intentionally break through quiet hours
-- Menubar **Check now** performs a live refresh and, by design, bypasses `shownToday` and active `snooze` so a user-initiated manual verification always surfaces the latest state
-- Scheduled notification moment overrides an active snooze: if snooze is active and the scheduled hour arrives, the alert fires and a fresh snooze window starts from that moment
-- In-app AD/mobile password change flow through OpenDirectory, with inline validation, password strength feedback, mapped domain policy errors, automatic login-keychain password synchronization, and a Touch ID & Password fallback
-- Password-change actions from scheduled helper alerts activate the main app before presenting the in-app password window
-- Settings for notification time, warning threshold, quiet hours, and read-only AD domain info pulled from the system configuration
-- Automatic GitHub Release update checks with a shared in-flight guard, weekly success cooldown, hourly retry after background failures, and fresh manifest reuse for user-triggered installs
-- Regular update notifications appear both as macOS notifications and subtle in-app badges across windows; clicking either starts the verified update flow
-- Critical app updates block regular app views, keep the About/update path available, and pause password-expiration notifications until installation completes
-- Single verified in-app update flow centered on the About window, with Settings, menu bar, badges, and notifications feeding the same installer path
-- Menu open performs a live AD check (with a 30s timeout) before showing alerts
-- Alert countdown format is fixed to 2 lines: line 1 is day count, line 2 is `HH:mm:SS`
-- Password-change action from menu is blocked until domain/VPN availability is confirmed
-- Automatic AD node resolution keeps the read-only domain (FQDN) in sync with the system’s Users & Groups entry so `dscl` can still read `SMBPasswordLastSet`
-- Built‑in logs viewer with filtering, copy, and Finder reveal
-- Privacy-safe log masking for host/domain values
-- Runtime language switching (English/Polish)
-- AI-assisted on-device translation hardening:
-  - rejects unsafe/broken translations,
-  - falls back to English when needed,
-  - retries problematic keys (immediate multi-attempt + deferred self-heal retries)
-- Language Assist includes a manual **Retry problematic** action for failed keys
-- Manual Light/Dark/Auto theme switching with guarded shared UI tokens for spacing, opacity, and default window sizing
-- Dashboard UX contract for the 2.0 self-service direction, separating app destinations, service modules, dashboard bubbles, and motion rules; see [docs/dashboard-ux-implementation-contract.md](docs/dashboard-ux-implementation-contract.md)
-- Future dashboard modules (`hrPortal`, `networkDrives`) use a formal placeholder contract (state/actions/presentation mapping) until backend integrations are introduced
-- Dashboard module status messages use semantic keys in Core and localized copy in UI resources (no user-facing copy hardcoded in Core models)
-- Penpot UX boards are synchronized with the 2.0 semantic contract and canonical naming (`01 App Screens` + `02 Components`), with final canonical-board verification completed (see `docs/task8-penpot-verification-report.md`)
-- Safe custom updater architecture; see [SECURITY.md](SECURITY.md) for the updater threat model and hardening details.
-- Settings → Delete app unregisters the helper, unloads legacy LaunchAgents, terminates running helper processes, and removes app/helper preferences plus local app data
-
-## Tech Stack
-- Swift 5 / SwiftUI
-- AppKit integration (alerts, menu bar)
-- ServiceManagement (login item helper)
-- NaturalLanguage (optional language detection)
+To ensure automatic background checks and scheduled alerts when the menu bar window is closed:
+1. Open **System Settings** → **General** → **Login Items & Extensions**.
+2. Under **Allow in Background**, ensure **PasswordMonitor** is enabled.
 
 ---
 
-## Usage
-1. Launch the app — it appears in the menu bar.
-2. Open **Settings** to configure:
-   - Active Directory domain
-      - (read-only; pulled from System Settings → Users & Groups, while the resolver picks the matching DSCL node internally)
-   - Notification time
-   - Quiet hours
-   - Warning threshold
-   - Launch at login
-   - Language (with optional AI-assisted detection and retry of problematic keys)
-3. The app will check your password status and alert you as needed.
-4. Use **Change password** from the menu or expiration alert to change an AD/mobile account password in app. If the domain controller is unavailable, connect VPN or corporate network first.
-5. Automatic background checks respect quiet hours, but a manual check and the exact configured alert time can still show the alert when needed.
-6. Use **Logs** for troubleshooting or export.
+## Troubleshooting & FAQ
+
+<details>
+<summary><strong>macOS Gatekeeper blocks opening PasswordMonitor</strong></summary>
+
+Because direct-distribution releases are ad-hoc signed rather than signed with an Apple Developer ID, macOS flags downloaded binaries with a quarantine attribute.
+- **Resolution**: Open **System Settings** → **Privacy & Security** → scroll to **Security** → click **Open Anyway**. Alternatively, run:
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/PasswordMonitor.app
+  ```
+</details>
+
+<details>
+<summary><strong>"Domain Unavailable" (PM-PWD-003) when checking or changing password</strong></summary>
+
+Active Directory queries and password modification require direct communication with domain controllers (Kerberos / LDAP / SMB).
+- **Resolution**: Connect to your corporate network via office Ethernet/Wi-Fi or start your corporate VPN client. Once connected, click **Check now** in the menu bar popover.
+</details>
+
+<details>
+<summary><strong>macOS Keychain prompts for the old password after changing it</strong></summary>
+
+When your Active Directory password is changed, macOS maintains a local `login.keychain-db` that must be synchronized with the new password.
+- PasswordMonitor automatically updates the default keychain upon successful password change.
+- If the keychain was locked during the change (diagnostic `PM-KCH-004`) or required additional authorization (`PM-KCH-005`), open the Keychain sync card from the password confirmation dialog to complete the update, or synchronize via **System Settings → Touch ID & Password**.
+</details>
+
+<details>
+<summary><strong>Where are application logs stored and how are diagnostic codes used?</strong></summary>
+
+- Application logs are written locally to:
+  `~/Library/Logs/PasswordMonitor/`
+- Logs are created with owner-only access permissions (`chmod 0600`) and are never uploaded anywhere.
+- Password entries, raw secrets, and sensitive directory payloads are strictly omitted from logs. Failures produce stable diagnostic codes:
+  - `PM-PWD-001`: Current password invalid
+  - `PM-PWD-002`: Password does not meet domain complexity policy
+  - `PM-PWD-003`: Domain controller unreachable / VPN disconnected
+  - `PM-PWD-010`: Password change cancelled or timed out
+  - `PM-KCH-001` – `PM-KCH-008`: Keychain access, lock state, or sync status
+</details>
 
 ---
 
-## AI Translation Reliability
-PasswordMonitor uses on-device Apple Intelligence translation when available. The app treats generated localization as best-effort and applies strict validation before rendering it.
+## Building from Source
 
-### Validation and fallback
-- Placeholder mismatch or marker leaks are rejected.
-- Raw localization-key-looking output is rejected.
-- Prompt-echo style outputs are rejected.
-- Rejected values automatically fall back to base English.
+To build and test PasswordMonitor locally, you need macOS 14+ and Xcode 15+. No Apple Developer signing certificates are required.
 
-### Retry model (lightweight)
-- Per key, translation uses up to 3 attempts in one pass.
-- Keys that still fail are queued as “problematic”.
-- Deferred retries:
-  - once after 1 hour from translation completion,
-  - once per app launch day on startup.
-- Manual retry is available in Settings → Language Assist (`Retry problematic`).
+```bash
+# Clone repository
+git clone https://github.com/kamilpopowicz/PasswordMonitor.git
+cd PasswordMonitor
 
-This approach avoids aggressive hourly background workloads while still self-healing most temporary model/device quality issues.
+# Run Theme Guard validation
+python3 scripts/check_theme_guard.py
+
+# Run unit tests
+xcodebuild test \
+  -project PasswordMonitor.xcodeproj \
+  -scheme PasswordMonitorCore \
+  -destination 'platform=macOS' \
+  -derivedDataPath /private/tmp/PasswordMonitorDerivedData \
+  CODE_SIGNING_ALLOWED=NO \
+  ENABLE_PREVIEWS=NO
+
+# Build Debug app bundle
+xcodebuild build \
+  -project PasswordMonitor.xcodeproj \
+  -scheme PasswordMonitor \
+  -configuration Debug \
+  CODE_SIGNING_ALLOWED=NO
+```
 
 ---
 
-## Logging
-Logs are stored locally and can be viewed in the **Logs** window. You can copy or filter logs, reveal the log file in Finder, and export the current view.
-The Logs window supports auto refresh with three modes: immediate (default), 1 minute, or 5 minutes.
-The main app and background helper use one inter-process-safe writer, control characters are escaped to preserve log integrity, and active, rotated, lock, and exported log files are restricted to the current user (`0600`).
-Release builds do not mirror PasswordMonitor logger entries to stdout. The password-change flow does not write password values, keychain secrets, or raw `dscl` output to the app log; password-change and keychain-sync failures use stable `PM-PWD-*` and `PM-KCH-*` diagnostic codes.
+## Documentation Links
 
-> Tip: Logs are masked and restricted locally, but they can still contain diagnostic metadata about the environment. Review exported logs before sharing them.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Developer setup, Theme Guard, test instructions, and PR guidelines
+- [SECURITY.md](SECURITY.md) — Security policy, vulnerability reporting, updater trust model, and key rotation
+- [RELEASE.md](RELEASE.md) — Release automation, Release Please workflow, and manifest signing pipeline
+- [changelog.md](changelog.md) — Version history and release notes
+- [LICENSE](LICENSE) — MIT License details
 
 ---
 
 ## License
-See [LICENSE](LICENSE) for the MIT License. Copyright remains with Kamil Popowicz.
+
+This project is licensed under the [MIT License](LICENSE). Copyright © Kamil Popowicz.
