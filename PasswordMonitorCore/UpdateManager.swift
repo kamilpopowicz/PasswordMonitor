@@ -2,7 +2,7 @@
 //  UpdateManager.swift
 //  PasswordMonitorCore
 //
-//  Created by Codex on 13/05/2026.
+//  Created by Kamil Popowicz on 13/05/2026.
 //
 
 import Foundation

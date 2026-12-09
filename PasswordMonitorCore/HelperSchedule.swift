@@ -2,7 +2,7 @@
 //  HelperSchedule.swift
 //  PasswordMonitorCore
 //
-//  Created by Codex on 07/03/2026.
+//  Created by Kamil Popowicz on 07/03/2026.
 //
 
 import Foundation

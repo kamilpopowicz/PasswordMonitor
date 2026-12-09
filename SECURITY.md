@@ -1,3 +1,41 @@
+# Security Policy
+
+## Supported Versions
+
+We provide security updates and patches for the current release branch.
+
+| Version | Supported |
+| ------- | --------- |
+| 1.12.x  | :white_check_mark: Supported |
+| < 1.12  | :x: Unsupported |
+
+## Reporting a Vulnerability
+
+If you discover a potential security vulnerability in PasswordMonitor, please report it responsibly. **Do not create public GitHub issues, discussions, or pull requests for security vulnerabilities.**
+
+### Private Reporting Channel
+
+Please report all security vulnerabilities privately via GitHub Security Advisories:
+👉 [Report a vulnerability via GitHub Private Vulnerability Reporting](https://github.com/kamilpopowicz/PasswordMonitor/security/advisories/new)
+
+### What to Include in Your Report
+
+To help us investigate and triage your report promptly, please include:
+- **Application version**: exact version (e.g., `1.12.0`) and build number.
+- **macOS version**: e.g., macOS 14.5 (Sonoma) or macOS 15.0 (Sequoia).
+- **Vulnerability type**: e.g., privilege escalation, keychain access issue, updater bypass.
+- **Reproduction steps**: detailed step-by-step instructions or proof-of-concept.
+- **Impact**: explanation of the security impact and potential exploit scenarios.
+- **Logs or diagnostics**: relevant log excerpts with any corporate domain names, usernames, or secrets redacted. Note that PasswordMonitor never logs passwords or raw directory service credentials by design.
+
+### Response Timeline
+
+- **Initial Acknowledgement**: We aim to acknowledge receipt of your vulnerability report within 48 hours.
+- **Assessment & Triage**: We will validate the issue and determine severity within 5 business days.
+- **Remediation & Disclosure**: A fix will be developed, tested, and published as a high-priority or critical release. We practice coordinated vulnerability disclosure and request that you refrain from public disclosure until an update has been released to users.
+
+---
+
 # Updater Security
 
 This document describes the security properties and constraints of the custom updater.

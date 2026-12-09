@@ -2,7 +2,7 @@
 //  NotificationStateStore.swift
 //  PasswordMonitorCore
 //
-//  Created by Codex on 14/03/2026.
+//  Created by Kamil Popowicz on 14/03/2026.
 //
 
 import Foundation

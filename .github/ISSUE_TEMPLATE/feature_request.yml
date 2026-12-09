@@ -1,0 +1,47 @@
+name: Feature Request
+description: Suggest an idea or enhancement for PasswordMonitor.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for suggesting an improvement for PasswordMonitor!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What problem are you trying to solve or what limitation did you encounter?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe what you would like PasswordMonitor to do.
+    validations:
+      required: true
+  - type: dropdown
+    id: target-area
+    attributes:
+      label: Target Area
+      description: Which part of the application does this feature request relate to?
+      options:
+        - "Menu Bar Popover"
+        - "Expiration Alerts & Weekend Guard"
+        - "Active Directory Password Change"
+        - "Login Keychain Sync"
+        - "Background Helper (SMAppService)"
+        - "Auto-Updater"
+        - "Settings & Preferences"
+        - "Logs & Diagnostics"
+        - "Other"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative solutions or workarounds you've considered.
+    validations:
+      required: false

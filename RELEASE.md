@@ -39,7 +39,7 @@ The `release.yml` workflow executes the release packaging and distribution:
    - Builds the application bundle in Release configuration.
    - Ad hoc codesigns and verifies the app bundle.
    - Packages `PasswordMonitor.app.zip` and generates its SHA-256 checksum (`PasswordMonitor.app.zip.sha256`).
-   - Extracts release notes from `changelog.md` matching both Release Please (`## [1.9.4]`, `## 1.9.4`) and legacy (`## PasswordMonitor 1.9.3`) section headings.
+   - Extracts release notes from `changelog.md` matching both Release Please (`## [<version>]`, `## <version>`) and legacy (`## PasswordMonitor <version>`) section headings.
    - Uploads intermediate artifacts for the signing job.
 
 2. **Publish Job (`publish`)**:
