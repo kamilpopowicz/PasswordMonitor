@@ -1326,6 +1326,28 @@ final class PasswordMonitorCoreTests: XCTestCase {
         ))
     }
 
+    func testDefaultAutomaticUpdateCheckSuccessCooldownIs24Hours() {
+        XCTAssertEqual(PMUpdateMonitorPolicy.defaultSuccessCooldown, 24 * 60 * 60)
+
+        let now = Date(timeIntervalSince1970: 200_000)
+        XCTAssertFalse(UpdateNotificationStateStore.shouldRunAutomaticCheck(
+            automaticChecksEnabled: true,
+            lastAutomaticCheckAt: now.addingTimeInterval(-(24 * 60 * 60 - 1)),
+            lastBackgroundErrorAt: nil,
+            now: now,
+            successCooldown: PMUpdateMonitorPolicy.defaultSuccessCooldown,
+            failureCooldown: PMUpdateMonitorPolicy.defaultFailureCooldown
+        ))
+        XCTAssertTrue(UpdateNotificationStateStore.shouldRunAutomaticCheck(
+            automaticChecksEnabled: true,
+            lastAutomaticCheckAt: now.addingTimeInterval(-(24 * 60 * 60)),
+            lastBackgroundErrorAt: nil,
+            now: now,
+            successCooldown: PMUpdateMonitorPolicy.defaultSuccessCooldown,
+            failureCooldown: PMUpdateMonitorPolicy.defaultFailureCooldown
+        ))
+    }
+
     func testAutomaticUpdateCheckFailureCooldownIsShorterThanSuccessCooldown() {
         let now = Date(timeIntervalSince1970: 10_000)
 

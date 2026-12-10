@@ -194,7 +194,7 @@ public final class UpdateNotificationStateStore {
 }
 
 public enum PMUpdateMonitorPolicy {
-    public static let defaultSuccessCooldown: TimeInterval = 168 * 60 * 60
+    public static let defaultSuccessCooldown: TimeInterval = 24 * 60 * 60
     public static let defaultFailureCooldown: TimeInterval = 60 * 60
     public static let defaultInFlightTTL: TimeInterval = 2 * 60
     public static let normalRemindLaterInterval: TimeInterval = 168 * 60 * 60

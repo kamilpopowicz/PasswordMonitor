@@ -3624,13 +3624,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PasswordMonitor checks at most once every 7 days and shows a notification when an update is available."
+            "value": "PasswordMonitor checks at most once every 24 hours and shows a notification when an update is available."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "PasswordMonitor sprawdza aktualizacje najwyżej raz na 7 dni i pokazuje powiadomienie, gdy nowa wersja jest dostępna."
+            "value": "PasswordMonitor sprawdza aktualizacje najwyżej raz na 24 godziny i pokazuje powiadomienie, gdy nowa wersja jest dostępna."
           }
         }
       }

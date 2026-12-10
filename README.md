@@ -18,6 +18,7 @@
   <img src="https://img.shields.io/badge/macOS-14.0%2B-0071E3?logo=apple&logoColor=white" alt="Platform: macOS 14.0+" />
   <img src="https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white" alt="Language: Swift 5" />
   <a href="LICENSE"><img src="https://img.shields.io/github/license/kamilpopowicz/PasswordMonitor" alt="License: MIT" /></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/Install-Quick%20Start-2EA043" alt="Install PasswordMonitor" /></a>
 </p>
 
 ---
@@ -88,7 +89,7 @@
 - Direct updates distributed via GitHub Releases with zero external dependencies.
 - Every update archive is cryptographically verified against a SHA-256 hash and an Ed25519-signed manifest before replacing the application bundle.
 - Dual update urgency: `normal` updates notify subtly via macOS banners and in-app badges; `critical` updates safeguard users by pausing regular views until updated.
-- Intelligent background checks with request-scoped in-flight deduplication, weekly success cooldowns, and hourly failure retries.
+- Intelligent background checks with request-scoped in-flight deduplication, daily (24h) success cooldowns, and hourly failure retries.
 
 ---
 
@@ -178,37 +179,6 @@ When your Active Directory password is changed, macOS maintains a local `login.k
   - `PM-PWD-010`: Password change cancelled or timed out
   - `PM-KCH-001` – `PM-KCH-008`: Keychain access, lock state, or sync status
 </details>
-
----
-
-## Building from Source
-
-To build and test PasswordMonitor locally, you need macOS 14+ and Xcode 15+. No Apple Developer signing certificates are required.
-
-```bash
-# Clone repository
-git clone https://github.com/kamilpopowicz/PasswordMonitor.git
-cd PasswordMonitor
-
-# Run Theme Guard validation
-python3 scripts/check_theme_guard.py
-
-# Run unit tests
-xcodebuild test \
-  -project PasswordMonitor.xcodeproj \
-  -scheme PasswordMonitorCore \
-  -destination 'platform=macOS' \
-  -derivedDataPath /private/tmp/PasswordMonitorDerivedData \
-  CODE_SIGNING_ALLOWED=NO \
-  ENABLE_PREVIEWS=NO
-
-# Build Debug app bundle
-xcodebuild build \
-  -project PasswordMonitor.xcodeproj \
-  -scheme PasswordMonitor \
-  -configuration Debug \
-  CODE_SIGNING_ALLOWED=NO
-```
 
 ---
 
