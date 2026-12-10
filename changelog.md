@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.13.0...v1.13.1) (2026-12-10)
+
+
+### Fixed
+
+* **updater:** shorten background update check cooldown to 24 hours ([#78](https://github.com/kamilpopowicz/PasswordMonitor/issues/78)) ([8dbdc02](https://github.com/kamilpopowicz/PasswordMonitor/commit/8dbdc0262c64d6494f55d45baa4bf59c9a415620))
+
 ## [1.13.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.12.0...v1.13.0) (2026-12-09)
 
 
