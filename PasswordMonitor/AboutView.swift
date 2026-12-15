@@ -20,11 +20,13 @@ struct AboutView: View {
     @Environment(\.openWindow) private var openWindow
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var updateRequestCenter: UpdateRequestCenter
+    @EnvironmentObject private var helpRouter: HelpRouter
 
     @ObservedObject private var updateMonitor = PMUpdateMonitor.shared
 
     @State private var updateStatusText: String?
     @State private var updateStatusKind: AboutUpdateStatusKind = .info
+    @State private var lastUpdateErrorTopic: TroubleshootingTopicID?
     @State private var updateCheckInProgress = false
     @State private var pendingUpdateCandidate: PMUpdateCandidate?
     @State private var lastHandledCheckRequestID: UUID?
@@ -242,6 +244,13 @@ struct AboutView: View {
                 .pmButton(role: .primary)
                 .disabled(updateCheckInProgress)
 
+                if updateStatusKind == .error || backgroundUpdateErrorText != nil {
+                    Button(LanguageSettings.localizedString("troubleshooting_updates_link")) {
+                        openHelp(destination: updateTroubleshootingDestination)
+                    }
+                    .pmButton(role: .secondary, size: .compact)
+                }
+
                 Button {
                     presentWindow(id: AppWindowID.settings)
                     dismiss()
@@ -258,6 +267,19 @@ struct AboutView: View {
     private func presentWindow(id: String) {
         openWindow(id: id)
         appState.presentWindow(id: id)
+    }
+
+    private func openHelp(destination: TroubleshootingDestination) {
+        helpRouter.prepareNavigation(to: destination)
+        openWindow(id: AppWindowID.help)
+        appState.presentWindow(id: AppWindowID.help)
+    }
+
+    private var updateTroubleshootingDestination: TroubleshootingDestination {
+        if let lastUpdateErrorTopic {
+            return .topic(lastUpdateErrorTopic)
+        }
+        return TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: updateMonitor.state.lastBackgroundError)
     }
 
     private func updateCandidateText(_ candidate: PMUpdateCandidate) -> some View {
@@ -327,6 +349,7 @@ struct AboutView: View {
         }
         updateStatusText = nil
         pendingUpdateCandidate = nil
+        lastUpdateErrorTopic = nil
 
         do {
             let result = try await updater.checkForUpdate(currentVersion: currentAppVersion)
@@ -340,6 +363,7 @@ struct AboutView: View {
                     localVersion.description,
                     remoteText
                 )
+                lastUpdateErrorTopic = nil
             case let .updateAvailable(candidate):
                 pendingUpdateCandidate = candidate
                 updateStatusKind = .success
@@ -347,6 +371,7 @@ struct AboutView: View {
                     "settings_update_available %@",
                     candidate.version.description
                 )
+                lastUpdateErrorTopic = nil
                 PMUpdateMonitor.shared.clearDetectedUpdate()
                 UpdateNotificationStateStore.shared.recordAvailableUpdate(
                     version: candidate.version.description,
@@ -360,6 +385,7 @@ struct AboutView: View {
             @unknown default:
                 updateStatusKind = .error
                 updateStatusText = LanguageSettings.localizedString("settings_update_error %@", "Unknown update result")
+                lastUpdateErrorTopic = .updateNetworkOrProxyError
             }
         } catch {
             updateStatusKind = .error
@@ -367,6 +393,11 @@ struct AboutView: View {
                 "settings_update_error %@",
                 error.localizedDescription
             )
+            if let pmError = error as? PMUpdateError {
+                lastUpdateErrorTopic = TroubleshootingClassifier.topic(for: pmError)
+            } else {
+                lastUpdateErrorTopic = .updateNetworkOrProxyError
+            }
         }
     }
 
@@ -413,12 +444,18 @@ struct AboutView: View {
             updateStatusText = LanguageSettings.localizedString("settings_update_installed_restart")
             pendingUpdateCandidate = nil
             updateMonitor.clearDetectedUpdate()
+            lastUpdateErrorTopic = nil
         } catch {
             updateStatusKind = .error
             updateStatusText = LanguageSettings.localizedString(
                 "settings_update_error %@",
                 error.localizedDescription
             )
+            if let pmError = error as? PMUpdateError {
+                lastUpdateErrorTopic = TroubleshootingClassifier.topic(for: pmError)
+            } else {
+                lastUpdateErrorTopic = .updateNetworkOrProxyError
+            }
         }
     }
 

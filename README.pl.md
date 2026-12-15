@@ -84,6 +84,12 @@
   <sub><em>Wbudowane okno logów z kolorowaniem poziomów zdarzeń, wyszukiwaniem, auto-odświeżaniem i polityką braku danych osobowych.</em></sub>
 </p>
 
+### Pomoc w aplikacji, FAQ i kontekstowe rozwiązywanie problemów
+
+- **Wbudowane okno Pomoc i FAQ (`⌘?`)**: Przeszukiwalny katalog 17 tematów z kategorii Domena i VPN, Zmiana hasła i pęk kluczy, Powiadomienia i usługa w tle, Aktualizacje oraz Ogólne — z wyjaśnieniem przyczyny, krokami naprawy, szybkimi akcjami oraz kopiowalnymi poleceniami Terminala wraz z informacją o bezpieczeństwie.
+- **Kontekstowy przycisk „Rozwiązywanie problemów”**: Gdy aplikacja wykryje błąd w pasku menu, oknie zmiany hasła, Ustawieniach lub oknie O aplikacji / aktualizacji, przycisk przekierowuje bezpośrednio do właściwej instrukcji naprawy (lub do ogólnego widoku FAQ, gdy aktywnych jest kilka problemów albo wzorzec jest nieznany).
+- **Typowana diagnostyka bez parsowania logów**: Zamiast przeszukiwać plik logów, aplikacja korzysta ze strukturalnej oceny diagnostycznej oraz lekkich sond uruchamianych wyłącznie na ścieżce błędu (`odutil` + osiągalność SRV LDAP), odróżniając brak VPN od zawieszonego systemowego daemona `opendirectoryd` bez narzutu w normalnej pracy.
+
 ### Kryptograficznie weryfikowany auto-updater
 
 - Bezpośrednia dystrybucja aktualizacji z wydań GitHub Releases bez zewnętrznych zależności.
@@ -152,6 +158,18 @@ Ponieważ pakiety z bezpośredniej dystrybucji są podpisywane w trybie ad-hoc (
 </details>
 
 <details>
+<summary><strong>Połączenie z VPN jest aktywne, ale aplikacja nadal zgłasza brak połączenia z domeną (PM-AD-002)</strong></summary>
+
+Nawet gdy VPN i kontrolery domeny są osiągalne sieciowo, systemowy daemon macOS `opendirectoryd` potrafi po uśpieniu/wybudzeniu zablokować wykrywanie usługi i trzymać węzły `/Active Directory/<DOMENA>` w stanie `Offline`.
+- PasswordMonitor automatycznie wykrywa ten stan podczas nieudanego odczytu AD i wyświetla w pasku menu kontekstowy przycisk **Rozwiązywanie problemów**.
+- **Rozwiązanie**: Zrestartuj zawieszony proces usługi katalogowej macOS w Terminalu (system uruchamia go ponownie automatycznie po ułamku sekundy, bez zmian w haśle czy powiązaniu z domeną):
+  ```bash
+  sudo killall opendirectoryd
+  ```
+  Odczekaj 2–3 sekundy i kliknij **Sprawdź teraz** w menu aplikacji.
+</details>
+
+<details>
 <summary><strong>Błąd „Domena niedostępna” (PM-PWD-003) przy sprawdzaniu lub zmianie hasła</strong></summary>
 
 Pobieranie danych Active Directory oraz zmiana hasła wymagają bezpośredniej komunikacji z kontrolerem domeny (usługi Kerberos / LDAP / SMB).
@@ -173,6 +191,8 @@ Po zmianie hasła w Active Directory lokalny plik pęku kluczy `login.keychain-d
   `~/Library/Logs/PasswordMonitor/`
 - Dostęp do plików logów jest ograniczony wyłącznie do bieżącego użytkownika (`chmod 0600`) i logi nie są nigdzie wysyłane.
 - Wprowadzane hasła, sekrety i wrażliwe parametry komend domenowych są rygorystycznie pomijane w logach. Błędy operacji korzystają ze stałych kodów diagnostycznych:
+  - `PM-AD-001` – `PM-AD-005` / `PM-AD-TIMEOUT`: Powiązanie z AD, zawieszony węzeł `opendirectoryd`, osiągalność VPN/DC, nieaktualny cache lub wygasłe poświadczenia
+  - `PM-HLP-001` / `PM-NTF-001`: Wyłączony pomocnik w tle lub brak uprawnień macOS do powiadomień
   - `PM-PWD-001`: Niepoprawne bieżące hasło
   - `PM-PWD-002`: Nowe hasło nie spełnia wymagań polityki złożoności domeny
   - `PM-PWD-003`: Kontroler domeny nieosiągalny / brak połączenia z VPN

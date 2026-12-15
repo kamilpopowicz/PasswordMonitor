@@ -14,6 +14,15 @@ struct PasswordChangeView: View {
     @State private var isKeychainHelpPresented = false
 
     let onCancel: () -> Void
+    var onOpenTroubleshooting: ((TroubleshootingTopicID?) -> Void)? = nil
+
+    init(
+        onCancel: @escaping () -> Void,
+        onOpenTroubleshooting: ((TroubleshootingTopicID?) -> Void)? = nil
+    ) {
+        self.onCancel = onCancel
+        self.onOpenTroubleshooting = onOpenTroubleshooting
+    }
 
     var body: some View {
         VStack(spacing: PMLayout.sectionSpacing) {
@@ -59,6 +68,7 @@ struct PasswordChangeView: View {
                             },
                             onOpenSystemSettings: PasswordChangeHelper.openSystemPasswordSettings,
                             onOpenKeychainHelp: { isKeychainHelpPresented = true },
+                            onOpenTroubleshooting: onOpenTroubleshooting,
                             onRetryKeychainSync: { model.retryKeychainSync() }
                         )
                     }
@@ -265,15 +275,17 @@ final class PasswordChangeViewModel: ObservableObject {
                 message: refreshMessage,
                 diagnosticCode: nil,
                 kind: .success,
-                keychainResult: keychainResult
+                keychainResult: keychainResult,
+                failureError: nil
             )
-        case let .failure(presentation):
+        case let .failure(presentation, error):
             return PasswordChangeResultPanel(
                 title: PasswordChangeCopy.failureTitle,
                 message: presentation.message,
                 diagnosticCode: presentation.code,
                 kind: .error,
-                keychainResult: nil
+                keychainResult: nil,
+                failureError: error
             )
         }
     }
@@ -387,7 +399,8 @@ final class PasswordChangeViewModel: ObservableObject {
                     presentation: PasswordChangeCopy.presentation(
                         for: mappedError,
                         likelyRecentChangePolicy: likelyRecentChangePolicy()
-                    )
+                    ),
+                    error: mappedError
                 )
             }
 
@@ -530,7 +543,7 @@ private enum PasswordChangeResultState {
     case idle
     case submitting
     case success(keychainResult: PasswordKeychainSyncResult, refreshResult: PasswordChangeRefreshResult)
-    case failure(presentation: PasswordChangeErrorPresentation)
+    case failure(presentation: PasswordChangeErrorPresentation, error: PasswordChangeError)
 }
 
 private enum PasswordChangeRefreshResult {
@@ -549,6 +562,12 @@ fileprivate struct PasswordChangeResultPanel {
     let diagnosticCode: String?
     let kind: MessageBanner.Kind
     let keychainResult: PasswordKeychainSyncResult?
+    let failureError: PasswordChangeError?
+
+    var troubleshootingTopic: TroubleshootingTopicID? {
+        guard let failureError else { return nil }
+        return TroubleshootingClassifier.topic(for: failureError)
+    }
 }
 
 private enum PasswordKeychainSyncResult {
@@ -569,7 +588,24 @@ private struct PasswordChangeResultPanelView: View {
     let onClose: () -> Void
     let onOpenSystemSettings: () -> Void
     let onOpenKeychainHelp: () -> Void
+    let onOpenTroubleshooting: ((TroubleshootingTopicID?) -> Void)?
     let onRetryKeychainSync: () -> Void
+
+    init(
+        panel: PasswordChangeResultPanel,
+        onClose: @escaping () -> Void,
+        onOpenSystemSettings: @escaping () -> Void,
+        onOpenKeychainHelp: @escaping () -> Void,
+        onOpenTroubleshooting: ((TroubleshootingTopicID?) -> Void)? = nil,
+        onRetryKeychainSync: @escaping () -> Void
+    ) {
+        self.panel = panel
+        self.onClose = onClose
+        self.onOpenSystemSettings = onOpenSystemSettings
+        self.onOpenKeychainHelp = onOpenKeychainHelp
+        self.onOpenTroubleshooting = onOpenTroubleshooting
+        self.onRetryKeychainSync = onRetryKeychainSync
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PMLayout.compactSpacing) {
@@ -602,6 +638,13 @@ private struct PasswordChangeResultPanelView: View {
                 }
                 .pmButton()
 
+                if panel.troubleshootingTopic != nil {
+                    Button(LanguageSettings.localizedString("troubleshooting_open_guide")) {
+                        onOpenTroubleshooting?(panel.troubleshootingTopic)
+                    }
+                    .pmButton(role: .secondary, size: .compact)
+                }
+
                 if shouldShowRetryButton {
                     Button(PasswordChangeCopy.retryKeychainSync) {
                         onRetryKeychainSync()
@@ -611,7 +654,11 @@ private struct PasswordChangeResultPanelView: View {
 
                 if shouldShowKeychainHelpButton {
                     Button(PasswordChangeCopy.keychainInstructions) {
-                        onOpenKeychainHelp()
+                        if let onOpenTroubleshooting {
+                            onOpenTroubleshooting(.keychainSyncFailed)
+                        } else {
+                            onOpenKeychainHelp()
+                        }
                     }
                     .pmButton(role: .primary)
                 }

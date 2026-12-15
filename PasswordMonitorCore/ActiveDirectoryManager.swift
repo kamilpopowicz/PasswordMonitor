@@ -15,6 +15,10 @@ public class ActiveDirectoryManager {
     private let adNodeName: (String) -> String?
     private let adOutputReader: (_ username: String, _ nodePath: String) throws -> String
     private let localOutputReader: (_ username: String) throws -> String
+    private let adNodesOfflineProbe: () -> Bool?
+    private let domainReachabilityProbe: (String) -> Bool?
+    private let usesDefaultProbes: Bool
+    public private(set) var lastAssessment: DiagnosticAssessment = .healthy
     private var warningThreshold: Int {
         let configuredThreshold = UserDefaults.standard.integer(forKey: "warning_threshold")
         return configuredThreshold > 0 ? configuredThreshold : 7
@@ -25,7 +29,23 @@ public class ActiveDirectoryManager {
             currentDomain: SystemADDomainResolver.currentDomain,
             adNodeName: SystemADDomainResolver.adNodeName(for:),
             adOutputReader: Self.readADPasswordLastSet(username:nodePath:),
-            localOutputReader: Self.readLocalPasswordLastSet(username:)
+            localOutputReader: Self.readLocalPasswordLastSet(username:),
+            adNodesOfflineProbe: nil,
+            domainReachabilityProbe: nil
+        )
+    }
+
+    public convenience init(
+        adNodesOfflineProbe: @escaping () -> Bool?,
+        domainReachabilityProbe: @escaping (String) -> Bool?
+    ) {
+        self.init(
+            currentDomain: SystemADDomainResolver.currentDomain,
+            adNodeName: SystemADDomainResolver.adNodeName(for:),
+            adOutputReader: Self.readADPasswordLastSet(username:nodePath:),
+            localOutputReader: Self.readLocalPasswordLastSet(username:),
+            adNodesOfflineProbe: adNodesOfflineProbe,
+            domainReachabilityProbe: domainReachabilityProbe
         )
     }
 
@@ -33,12 +53,17 @@ public class ActiveDirectoryManager {
         currentDomain: @escaping () -> String?,
         adNodeName: @escaping (String) -> String?,
         adOutputReader: @escaping (_ username: String, _ nodePath: String) throws -> String,
-        localOutputReader: @escaping (_ username: String) throws -> String
+        localOutputReader: @escaping (_ username: String) throws -> String,
+        adNodesOfflineProbe: (() -> Bool?)? = nil,
+        domainReachabilityProbe: ((String) -> Bool?)? = nil
     ) {
         self.currentDomain = currentDomain
         self.adNodeName = adNodeName
         self.adOutputReader = adOutputReader
         self.localOutputReader = localOutputReader
+        self.usesDefaultProbes = (adNodesOfflineProbe == nil && domainReachabilityProbe == nil)
+        self.adNodesOfflineProbe = adNodesOfflineProbe ?? { SystemADDomainResolver.areActiveDirectoryNodesOffline() }
+        self.domainReachabilityProbe = domainReachabilityProbe ?? { SystemADDomainResolver.isDomainControllerReachable(for: $0) }
     }
 
     // MARK: - Public API
@@ -48,7 +73,16 @@ public class ActiveDirectoryManager {
     /// 2. Gdy AD niedostępne / błąd – próbuje lokalnego `passwordLastSetTime`
     /// 3. Gdy oba źródła zawiodą – próbuje z cache
     public func getPasswordInfo(for username: String) throws -> PasswordInfo {
-        if let configuredDomain = currentDomain() {
+        try getPasswordCheckResult(for: username).info
+    }
+
+    /// Pobiera wynik sprawdzenia hasła wraz z oceną diagnostyczną.
+    public func getPasswordCheckResult(for username: String) throws -> ADPasswordCheckResult {
+        var hadStaleLocalSearchTimestamp = false
+        var hadCommandFailures = false
+        let configuredDomain = currentDomain()
+
+        if let configuredDomain {
             Logger.shared.logLocalized("log_ad_domain_requested %@", maskDomainPartial(configuredDomain))
             let resolvedNode = adNodeName(configuredDomain)
             let candidatePaths = buildADNodePaths(configuredDomain: configuredDomain, resolvedNode: resolvedNode)
@@ -66,13 +100,27 @@ public class ActiveDirectoryManager {
                         Logger.shared.log("AD password source accepted: \(sourceKind(for: path))")
                         PasswordCache.shared.markLastFetchWasCache(false)
                         PasswordCache.shared.save(info)
-                        return info
+                        let assessment: DiagnosticAssessment = info.isExpired
+                            ? DiagnosticAssessment(findings: [DiagnosticFinding(topic: .credentialsExpiredOrAccountLocked, technicalCode: "PM-AD-005")])
+                            : .healthy
+                        self.lastAssessment = assessment
+                        return ADPasswordCheckResult(info: info, assessment: assessment)
                     } catch {
                         Logger.shared.log(
                             "AD password source rejected: \(sourceKind(for: path)) (\(safeADErrorDescription(error)))",
                             level: .warning
                         )
                         lastError = error
+                        if let adError = error as? ADError {
+                            switch adError {
+                            case .invalidData where path == "/Search":
+                                hadStaleLocalSearchTimestamp = true
+                            case .commandFailed:
+                                hadCommandFailures = true
+                            default:
+                                break
+                            }
+                        }
                     }
                 }
                 if let lastError {
@@ -92,7 +140,11 @@ public class ActiveDirectoryManager {
                 let info = try getPasswordInfoLocal(username: username)
                 PasswordCache.shared.markLastFetchWasCache(false)
                 PasswordCache.shared.save(info)
-                return info
+                let assessment: DiagnosticAssessment = info.isExpired
+                    ? DiagnosticAssessment(findings: [DiagnosticFinding(topic: .credentialsExpiredOrAccountLocked, technicalCode: "PM-AD-005")])
+                    : .healthy
+                self.lastAssessment = assessment
+                return ADPasswordCheckResult(info: info, assessment: assessment)
             } catch {
                 Logger.shared.log(
                     "Local password status read failed (\(safeADErrorDescription(error)))",
@@ -101,11 +153,47 @@ public class ActiveDirectoryManager {
             }
         }
 
+        // Live AD / local read failed. Run probes ONLY on this failure path in parallel under a shared budget:
+        let odOffline: Bool?
+        let dcReachable: Bool?
+        if let domain = configuredDomain {
+            if usesDefaultProbes {
+                let probeResult = SystemADDomainResolver.probeFailureDiagnostics(for: domain)
+                odOffline = probeResult.openDirectoryNodesOffline
+                dcReachable = probeResult.domainControllerReachable
+            } else {
+                odOffline = adNodesOfflineProbe()
+                dcReachable = domainReachabilityProbe(domain)
+            }
+        } else {
+            odOffline = nil
+            dcReachable = nil
+        }
+
         // 3. Ostateczny fallback: cache
         PasswordCache.shared.markLastFetchWasCache(true)
-        if let cached = PasswordCache.shared.load() {
+        let cached = PasswordCache.shared.load()
+
+        let assessment = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: configuredDomain,
+            hadStaleLocalSearchTimestamp: hadStaleLocalSearchTimestamp,
+            hadCommandFailures: hadCommandFailures,
+            openDirectoryNodesOffline: odOffline,
+            domainControllerReachable: dcReachable,
+            passwordExpired: cached?.isExpired ?? false
+        )
+        self.lastAssessment = assessment
+        let diagnosticSummary = assessment.findings.map { finding in
+            if let code = finding.technicalCode {
+                return "\(finding.topic.rawValue)(\(code))"
+            }
+            return finding.topic.rawValue
+        }.joined(separator: ",")
+        Logger.shared.log("AD diagnostic assessment: \(diagnosticSummary)", level: .info)
+
+        if let cached {
             Logger.shared.logLocalized("log_ad_using_cache")
-            return cached
+            return ADPasswordCheckResult(info: cached, assessment: assessment)
         }
 
         // 4. Nic się nie udało

@@ -49,13 +49,16 @@ struct UpdateStatusOverlayModifier: ViewModifier {
     @Environment(\.openWindow) private var openWindow
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var updateRequestCenter: UpdateRequestCenter
+    @EnvironmentObject private var helpRouter: HelpRouter
 
     let allowsCriticalInteraction: Bool
+    var onOpenTroubleshooting: (() -> Void)? = nil
 
     func body(content: Content) -> some View {
         UpdateStatusOverlayHost(
             allowsCriticalInteraction: allowsCriticalInteraction,
-            startUpdateFlow: startUpdateFlow
+            startUpdateFlow: startUpdateFlow,
+            onOpenTroubleshooting: onOpenTroubleshooting ?? openHelpTroubleshooting
         ) {
             content
         } receiver: {
@@ -72,16 +75,27 @@ struct UpdateStatusOverlayModifier: ViewModifier {
             updateRequestCenter.requestStartDetectedUpdate()
         }
     }
+
+    private func openHelpTroubleshooting() {
+        let destination = TroubleshootingClassifier.destination(
+            forBackgroundUpdateErrorMessage: PMUpdateMonitor.shared.state.lastBackgroundError
+        )
+        helpRouter.prepareNavigation(to: destination)
+        openWindow(id: AppWindowID.help)
+        appState.presentWindow(id: AppWindowID.help)
+    }
 }
 
 struct ActionUpdateStatusOverlayModifier: ViewModifier {
     let allowsCriticalInteraction: Bool
     let startUpdateFlow: () -> Void
+    var onOpenTroubleshooting: (() -> Void)? = nil
 
     func body(content: Content) -> some View {
         UpdateStatusOverlayHost(
             allowsCriticalInteraction: allowsCriticalInteraction,
-            startUpdateFlow: startUpdateFlow
+            startUpdateFlow: startUpdateFlow,
+            onOpenTroubleshooting: onOpenTroubleshooting
         ) {
             content
         } receiver: {
@@ -95,6 +109,7 @@ private struct UpdateStatusOverlayHost<Content: View, Receiver: View>: View {
 
     let allowsCriticalInteraction: Bool
     let startUpdateFlow: () -> Void
+    var onOpenTroubleshooting: (() -> Void)? = nil
     @ViewBuilder let content: () -> Content
     @ViewBuilder let receiver: () -> Receiver
 
@@ -224,6 +239,16 @@ private struct UpdateStatusOverlayHost<Content: View, Receiver: View>: View {
                             .pmMultilineText(alignment: .center)
                     }
                     .pmButton(role: .primary)
+
+                    if updateMonitor.state.lastBackgroundError != nil, let onOpenTroubleshooting {
+                        Button {
+                            onOpenTroubleshooting()
+                        } label: {
+                            Text(LanguageSettings.localizedString("troubleshooting_updates_link"))
+                                .pmMultilineText(alignment: .center)
+                        }
+                        .pmButton(role: .secondary, size: .compact)
+                    }
                 }
             }
             .frame(maxWidth: PMLayout.passwordKeychainHelpMinWidth, alignment: .leading)
@@ -245,17 +270,25 @@ private struct UpdateStatusOverlayHost<Content: View, Receiver: View>: View {
 }
 
 extension View {
-    func updateStatusOverlay(allowsCriticalInteraction: Bool = false) -> some View {
-        modifier(UpdateStatusOverlayModifier(allowsCriticalInteraction: allowsCriticalInteraction))
+    func updateStatusOverlay(
+        allowsCriticalInteraction: Bool = false,
+        onOpenTroubleshooting: (() -> Void)? = nil
+    ) -> some View {
+        modifier(UpdateStatusOverlayModifier(
+            allowsCriticalInteraction: allowsCriticalInteraction,
+            onOpenTroubleshooting: onOpenTroubleshooting
+        ))
     }
 
     func updateStatusOverlay(
         allowsCriticalInteraction: Bool = false,
-        startUpdateFlow: @escaping () -> Void
+        startUpdateFlow: @escaping () -> Void,
+        onOpenTroubleshooting: (() -> Void)? = nil
     ) -> some View {
         modifier(ActionUpdateStatusOverlayModifier(
             allowsCriticalInteraction: allowsCriticalInteraction,
-            startUpdateFlow: startUpdateFlow
+            startUpdateFlow: startUpdateFlow,
+            onOpenTroubleshooting: onOpenTroubleshooting
         ))
     }
 }
