@@ -321,6 +321,9 @@ final class HelperAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificati
         let keys = [
             "max_password_age",
             "warning_threshold",
+            WorkdayAlertConfig.enabledKey,
+            WorkdayAlertConfig.regionKey,
+            WorkdayAlertConfig.extraBufferKey,
             "notification_hour",
             "quiet_hours_start",
             "quiet_hours_end",

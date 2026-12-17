@@ -16,6 +16,9 @@ import FoundationModels
 private enum SettingsKeys {
     static let maxPasswordAge = "max_password_age"
     static let warningThreshold = "warning_threshold"
+    static let workdayShiftEnabled = WorkdayAlertConfig.enabledKey
+    static let workdayHolidayRegion = WorkdayAlertConfig.regionKey
+    static let workdayExtraBuffer = WorkdayAlertConfig.extraBufferKey
     static let notificationHour = "notification_hour" // Format: "09:00"
     static let quietHoursStart = "quiet_hours_start" // Format: "18:01"
     static let quietHoursEnd = "quiet_hours_end"     // Format: "05:59"
@@ -143,6 +146,10 @@ struct SettingsView: View {
     @State private var systemDomain: String?
     @State private var maxPasswordAge = 30
     @State private var warningThreshold = 7
+    @State private var workdayShiftEnabled = WorkdayAlertConfig.defaultEnabled
+    @State private var workdayHolidayRegion = WorkdayAlertConfig.defaultRegion.rawValue
+    @State private var workdayExtraBuffer = WorkdayAlertConfig.defaultExtraWorkdayBuffer
+    @State private var isWorkdayOptionsExpanded = false
     @State private var selectedLanguageCode = "en"
     @State private var minimalLogging = true
     @State private var automaticUpdateChecks = true
@@ -178,6 +185,9 @@ struct SettingsView: View {
     // ZAPISANE wartości (AppStorage)
     @AppStorage(SettingsKeys.maxPasswordAge) private var storedMaxPasswordAge = 30
     @AppStorage(SettingsKeys.warningThreshold) private var storedWarningThreshold = 7
+    @AppStorage(SettingsKeys.workdayShiftEnabled) private var storedWorkdayShiftEnabled = WorkdayAlertConfig.defaultEnabled
+    @AppStorage(SettingsKeys.workdayHolidayRegion) private var storedWorkdayHolidayRegion = WorkdayAlertConfig.defaultRegion.rawValue
+    @AppStorage(SettingsKeys.workdayExtraBuffer) private var storedWorkdayExtraBuffer = WorkdayAlertConfig.defaultExtraWorkdayBuffer
     @AppStorage(SettingsKeys.notificationHour) private var storedNotificationHour = "09:00"
     @AppStorage(SettingsKeys.quietHoursStart) private var storedQuietHoursStart = "18:01"
     @AppStorage(SettingsKeys.quietHoursEnd) private var storedQuietHoursEnd = "05:59"
@@ -442,6 +452,72 @@ struct SettingsView: View {
                         }
                     }
             }
+
+            Divider()
+
+            Toggle(isOn: $workdayShiftEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(LanguageSettings.localizedString("settings_workday_shift_toggle"))
+                    Text(LanguageSettings.localizedString("settings_workday_shift_subtitle"))
+                        .font(.caption)
+                        .foregroundColor(PMTheme.textSecondary)
+                        .pmMultilineText()
+                }
+            }
+
+            if workdayShiftEnabled {
+                DisclosureGroup(
+                    LanguageSettings.localizedString("settings_workday_custom_options"),
+                    isExpanded: $isWorkdayOptionsExpanded
+                ) {
+                    VStack(alignment: .leading, spacing: PMLayout.controlSpacing) {
+                        settingsRow(LanguageSettings.localizedString("settings_workday_region_label")) {
+                            Picker("", selection: $workdayHolidayRegion) {
+                                ForEach(HolidayRegion.allCases) { region in
+                                    Text(holidayRegionDisplayName(region))
+                                        .tag(region.rawValue)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 190)
+                        }
+
+                        settingsRow(LanguageSettings.localizedString("settings_workday_extra_buffer_label")) {
+                            Stepper(value: $workdayExtraBuffer, in: 0...5) {
+                                Text("\(workdayExtraBuffer)")
+                                    .monospacedDigit()
+                            }
+                        }
+
+                        Text(LanguageSettings.localizedString("settings_workday_extra_buffer_footnote"))
+                            .font(.caption)
+                            .foregroundColor(PMTheme.textSecondary)
+                            .pmMultilineText()
+                    }
+                    .padding(.top, PMLayout.tightSpacing)
+                }
+                .font(.subheadline)
+            }
+        }
+    }
+
+    private func holidayRegionDisplayName(_ region: HolidayRegion) -> String {
+        switch region {
+        case .auto:
+            let detected = HolidayCalendarProvider.resolvedRegion(for: .auto)
+            let suffix = detected == .weekendsOnly
+                ? LanguageSettings.localizedString("settings_workday_region_weekends_only")
+                : detected.rawValue.uppercased()
+            return "\(LanguageSettings.localizedString("settings_workday_region_auto")) (\(suffix))"
+        case .pl: return "Polska (PL)"
+        case .us: return "United States (US)"
+        case .gb: return "United Kingdom (GB)"
+        case .de: return "Deutschland (DE)"
+        case .cz: return "Česko (CZ)"
+        case .sk: return "Slovensko (SK)"
+        case .hu: return "Magyarország (HU)"
+        case .weekendsOnly:
+            return LanguageSettings.localizedString("settings_workday_region_weekends_only")
         }
     }
 
@@ -711,6 +787,9 @@ struct SettingsView: View {
         let savedLaunchAtLogin = (helperStatus == .enabled)
         return maxPasswordAge != storedMaxPasswordAge
             || warningThreshold != storedWarningThreshold
+            || workdayShiftEnabled != storedWorkdayShiftEnabled
+            || workdayHolidayRegion != storedWorkdayHolidayRegion
+            || workdayExtraBuffer != storedWorkdayExtraBuffer
             || notificationHourString != storedNotificationHour
             || quietHoursStartString != storedQuietHoursStart
             || quietHoursEndString != storedQuietHoursEnd
@@ -788,6 +867,9 @@ struct SettingsView: View {
         systemDomain = SystemADDomainResolver.currentDomain()
         maxPasswordAge = storedMaxPasswordAge
         warningThreshold = storedWarningThreshold
+        workdayShiftEnabled = storedWorkdayShiftEnabled
+        workdayHolidayRegion = storedWorkdayHolidayRegion
+        workdayExtraBuffer = storedWorkdayExtraBuffer
         notificationHourString = storedNotificationHour
         notificationDate = timeStringToDate(notificationHourString) ?? Date()
         quietHoursStartString = storedQuietHoursStart
@@ -1456,6 +1538,15 @@ struct SettingsView: View {
         if storedWarningThreshold != warningThreshold {
             changes.append("warning_threshold: \(storedWarningThreshold) → \(warningThreshold)")
         }
+        if storedWorkdayShiftEnabled != workdayShiftEnabled {
+            changes.append("workday_shift_enabled: \(storedWorkdayShiftEnabled) → \(workdayShiftEnabled)")
+        }
+        if storedWorkdayHolidayRegion != workdayHolidayRegion {
+            changes.append("workday_holiday_region: \(storedWorkdayHolidayRegion) → \(workdayHolidayRegion)")
+        }
+        if storedWorkdayExtraBuffer != workdayExtraBuffer {
+            changes.append("workday_extra_buffer: \(storedWorkdayExtraBuffer) → \(workdayExtraBuffer)")
+        }
         if storedNotificationHour != notificationHourString {
             changes.append("notification_hour: \(storedNotificationHour) → \(notificationHourString)")
         }
@@ -1482,6 +1573,9 @@ struct SettingsView: View {
         // Zapis do AppStorage (czyli UserDefaults.standard = plist main app „popo.PasswordMonitor").
         storedMaxPasswordAge = maxPasswordAge
         storedWarningThreshold = warningThreshold
+        storedWorkdayShiftEnabled = workdayShiftEnabled
+        storedWorkdayHolidayRegion = workdayHolidayRegion
+        storedWorkdayExtraBuffer = workdayExtraBuffer
         storedNotificationHour = notificationHourString
         storedQuietHoursStart = quietHoursStartString
         storedQuietHoursEnd = quietHoursEndString
@@ -1494,6 +1588,9 @@ struct SettingsView: View {
         if let sharedDefaults = UserDefaults(suiteName: "popo.PasswordMonitor") {
             sharedDefaults.set(maxPasswordAge, forKey: SettingsKeys.maxPasswordAge)
             sharedDefaults.set(warningThreshold, forKey: SettingsKeys.warningThreshold)
+            sharedDefaults.set(workdayShiftEnabled, forKey: SettingsKeys.workdayShiftEnabled)
+            sharedDefaults.set(workdayHolidayRegion, forKey: SettingsKeys.workdayHolidayRegion)
+            sharedDefaults.set(workdayExtraBuffer, forKey: SettingsKeys.workdayExtraBuffer)
             sharedDefaults.set(notificationHourString, forKey: SettingsKeys.notificationHour)
             sharedDefaults.set(quietHoursStartString, forKey: SettingsKeys.quietHoursStart)
             sharedDefaults.set(quietHoursEndString, forKey: SettingsKeys.quietHoursEnd)
@@ -1538,6 +1635,9 @@ struct SettingsView: View {
 
         storedMaxPasswordAge = 30
         storedWarningThreshold = 7
+        storedWorkdayShiftEnabled = WorkdayAlertConfig.defaultEnabled
+        storedWorkdayHolidayRegion = WorkdayAlertConfig.defaultRegion.rawValue
+        storedWorkdayExtraBuffer = WorkdayAlertConfig.defaultExtraWorkdayBuffer
         storedNotificationHour = "09:00"
         storedQuietHoursStart = "18:01"
         storedQuietHoursEnd = "05:59"
@@ -1551,6 +1651,9 @@ struct SettingsView: View {
         if let sharedDefaults = UserDefaults(suiteName: "popo.PasswordMonitor") {
             sharedDefaults.set(30, forKey: SettingsKeys.maxPasswordAge)
             sharedDefaults.set(7, forKey: SettingsKeys.warningThreshold)
+            sharedDefaults.set(WorkdayAlertConfig.defaultEnabled, forKey: SettingsKeys.workdayShiftEnabled)
+            sharedDefaults.set(WorkdayAlertConfig.defaultRegion.rawValue, forKey: SettingsKeys.workdayHolidayRegion)
+            sharedDefaults.set(WorkdayAlertConfig.defaultExtraWorkdayBuffer, forKey: SettingsKeys.workdayExtraBuffer)
             sharedDefaults.set("09:00", forKey: SettingsKeys.notificationHour)
             sharedDefaults.set("18:01", forKey: SettingsKeys.quietHoursStart)
             sharedDefaults.set("05:59", forKey: SettingsKeys.quietHoursEnd)

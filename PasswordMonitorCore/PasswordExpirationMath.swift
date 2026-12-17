@@ -45,6 +45,41 @@ public enum PasswordExpirationMath {
         return .healthy
     }
 
+    public static func effectiveWarningThreshold(
+        for expirationDate: Date,
+        baseThreshold: Int = 7,
+        workdayConfig: WorkdayAlertConfig = WorkdayAlertConfig.load(),
+        calendar: Calendar = .current,
+        locale: Locale = .current
+    ) -> Int {
+        HolidayCalendarProvider.effectiveWarningThreshold(
+            for: expirationDate,
+            baseThreshold: baseThreshold,
+            config: workdayConfig,
+            calendar: calendar,
+            locale: locale
+        )
+    }
+
+    public static func statusSeverity(
+        expirationDate: Date,
+        at referenceDate: Date = Date(),
+        warningThreshold: Int = 7,
+        workdayConfig: WorkdayAlertConfig = WorkdayAlertConfig.load(),
+        calendar: Calendar = .current,
+        locale: Locale = .current
+    ) -> PasswordStatusSeverity {
+        let remaining = daysRemaining(until: expirationDate, from: referenceDate, calendar: calendar)
+        let effectiveThreshold = effectiveWarningThreshold(
+            for: expirationDate,
+            baseThreshold: warningThreshold,
+            workdayConfig: workdayConfig,
+            calendar: calendar,
+            locale: locale
+        )
+        return statusSeverity(daysRemaining: remaining, warningThreshold: effectiveThreshold)
+    }
+
     public static func remainingProgress(
         lastSetDate: Date,
         expiryDate: Date,
