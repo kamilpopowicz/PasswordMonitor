@@ -10,11 +10,13 @@ import AppKit
 import ServiceManagement
 import PasswordMonitorCore
 import Combine
+import UserNotifications
 
 struct MenuBarView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var themeManager: ThemeManager
     @EnvironmentObject var languageSettings: LanguageSettings
+    @EnvironmentObject private var helpRouter: HelpRouter
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
 
@@ -24,6 +26,8 @@ struct MenuBarView: View {
 
     @State private var isChecking = false
     @State private var lastMenuRefreshAt: Date = .distantPast
+    @State private var notificationAuthDenied = false
+    @State private var helperServiceStatus: SMAppService.Status = .enabled
 
     private var currentSeverity: PasswordStatusSeverity {
         guard let info = notificationManager.latestPasswordInfo else { return .healthy }
@@ -78,6 +82,10 @@ struct MenuBarView: View {
                     }
                     .disabled(!canChangePasswordNow)
                 }
+
+                if let destination = activeTroubleshootingAssessment.destination {
+                    troubleshootingButton(destination: destination)
+                }
             }
 
             VStack(spacing: PMLayout.compactSpacing) {
@@ -91,6 +99,10 @@ struct MenuBarView: View {
                     menuButton(LanguageSettings.localizedString("menu_logs")) {
                         presentWindow(id: AppWindowID.logs)
                     }
+                }
+
+                menuButton(LanguageSettings.localizedString("menu_help_faq"), role: .ghost) {
+                    openHelp(destination: .generalFAQ)
                 }
             }
 
@@ -112,6 +124,16 @@ struct MenuBarView: View {
             refreshPasswordStatus(reason: .menuOpen, shouldCheckNotification: true)
             Task {
                 await updateMonitor.checkIfNeeded(currentVersion: currentAppVersion, trigger: .menuOpen)
+            }
+            Task { @MainActor in
+                let settings = await UNUserNotificationCenter.current().notificationSettings()
+                notificationAuthDenied = (settings.authorizationStatus == .denied)
+            }
+            Task.detached(priority: .utility) {
+                let status = SMAppService.loginItem(identifier: "popo.PasswordMonitorHelperApp").status
+                await MainActor.run {
+                    helperServiceStatus = status
+                }
             }
         }
     }
@@ -191,7 +213,7 @@ struct MenuBarView: View {
                 .foregroundColor(PMTheme.textSecondary)
 
                 if notificationManager.hasPerformedRefresh && !notificationManager.isDomainAvailable {
-                    Text(LanguageSettings.localizedString("menu_domain_warning"))
+                    Text(domainWarningText)
                         .font(.caption)
                         .foregroundColor(PMTheme.danger)
                         .pmMultilineText()
@@ -210,7 +232,7 @@ struct MenuBarView: View {
                     }
 
                     if notificationManager.hasPerformedRefresh && !notificationManager.isDomainAvailable {
-                        Text(LanguageSettings.localizedString("menu_domain_warning"))
+                        Text(domainWarningText)
                             .font(.caption)
                             .foregroundColor(PMTheme.danger)
                             .pmMultilineText()
@@ -224,6 +246,60 @@ struct MenuBarView: View {
             cornerRadius: PMLayout.fieldCornerRadius,
             fillOpacity: PMTheme.fieldStatusFillOpacity
         )
+    }
+
+    private var domainWarningText: String {
+        let topics = notificationManager.latestDiagnosticAssessment.uniqueTopics
+        if topics.contains(.openDirectoryStuckOffline) {
+            return LanguageSettings.localizedString("menu_domain_warning_od_offline")
+        } else if topics.contains(.machineNotBoundToDomain) {
+            return LanguageSettings.localizedString("menu_domain_warning_not_bound")
+        } else if topics.contains(.credentialsExpiredOrAccountLocked) {
+            return LanguageSettings.localizedString("menu_domain_warning_creds_expired")
+        } else {
+            return LanguageSettings.localizedString("menu_domain_warning")
+        }
+    }
+
+    private var activeTroubleshootingAssessment: DiagnosticAssessment {
+        var assessments: [DiagnosticAssessment] = []
+
+        if notificationManager.hasPerformedRefresh || notificationManager.latestDiagnosticAssessment.hasIssues {
+            assessments.append(notificationManager.latestDiagnosticAssessment)
+        }
+
+        if helperServiceStatus != .enabled {
+            assessments.append(
+                DiagnosticAssessment(findings: [
+                    DiagnosticFinding(topic: .backgroundHelperDisabled, technicalCode: "PM-HLP-001")
+                ])
+            )
+        }
+
+        if notificationAuthDenied {
+            assessments.append(
+                DiagnosticAssessment(findings: [
+                    DiagnosticFinding(topic: .notificationsPermissionDenied, technicalCode: "PM-NTF-001")
+                ])
+            )
+        }
+
+        return DiagnosticAssessment.merging(assessments)
+    }
+
+    private func troubleshootingButton(destination: TroubleshootingDestination) -> some View {
+        menuButton(
+            LanguageSettings.localizedString("menu_troubleshooting"),
+            icon: "wrench.and.screwdriver",
+            role: .secondary
+        ) {
+            openHelp(destination: destination)
+        }
+    }
+
+    private func openHelp(destination: TroubleshootingDestination) {
+        helpRouter.prepareNavigation(to: destination)
+        presentWindow(id: AppWindowID.help)
     }
 
     private func presentWindow(id: String) {
@@ -264,21 +340,27 @@ struct MenuBarView: View {
 
     private func menuButton(
         _ title: String,
+        icon: String? = nil,
         role: PMButtonRole = .secondary,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title)
-                .pmMultilineText(alignment: .center)
-                .minimumScaleFactor(PMLayout.menuButtonMinimumScale)
-                .frame(maxWidth: .infinity)
+            HStack(spacing: PMLayout.microSpacing) {
+                if let icon {
+                    Image(systemName: icon)
+                        .imageScale(.small)
+                }
+                Text(title)
+                    .pmMultilineText(alignment: .center)
+                    .minimumScaleFactor(PMLayout.menuButtonMinimumScale)
+            }
+            .frame(maxWidth: .infinity)
         }
         .pmButton(role: role, size: .compact)
     }
 
     private var helperServiceColor: Color {
-        let service = SMAppService.loginItem(identifier: "popo.PasswordMonitorHelperApp")
-        return service.status == .enabled ? PMTheme.success : PMTheme.danger
+        helperServiceStatus == .enabled ? PMTheme.success : PMTheme.danger
     }
 
     private var currentAppVersion: String {

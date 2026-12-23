@@ -1894,4 +1894,524 @@ final class PasswordMonitorCoreTests: XCTestCase {
         XCTAssertLessThanOrEqual(requiredMinWidth, PMLayout.settingsWindowMinWidth)
         XCTAssertGreaterThanOrEqual(PMLayout.settingsSidebarWidth, 96)
     }
+
+    // MARK: - Layer 1 Diagnostics & Probes Tests
+
+    func testDiagnosticAssessmentHealthyProperties() {
+        let healthy = DiagnosticAssessment.healthy
+        XCTAssertFalse(healthy.hasIssues)
+        XCTAssertNil(healthy.primaryTopic)
+        XCTAssertNil(healthy.destination)
+        XCTAssertTrue(healthy.uniqueTopics.isEmpty)
+        XCTAssertTrue(healthy.findings.isEmpty)
+    }
+
+    func testDiagnosticAssessmentSingleFindingProperties() {
+        let finding = DiagnosticFinding(topic: .vpnOrDomainUnreachable, technicalCode: "PM-AD-003")
+        let assessment = DiagnosticAssessment(findings: [finding])
+
+        XCTAssertTrue(assessment.hasIssues)
+        XCTAssertEqual(assessment.uniqueTopics, [.vpnOrDomainUnreachable])
+        XCTAssertEqual(assessment.primaryTopic, .vpnOrDomainUnreachable)
+        XCTAssertEqual(assessment.destination, .topic(.vpnOrDomainUnreachable))
+    }
+
+    func testDiagnosticAssessmentDuplicateFindingsOfSameTopicAreDeduplicated() {
+        let assessment = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .openDirectoryStuckOffline, technicalCode: "PM-AD-002-A"),
+            DiagnosticFinding(topic: .openDirectoryStuckOffline, technicalCode: "PM-AD-002-B")
+        ])
+
+        XCTAssertTrue(assessment.hasIssues)
+        XCTAssertEqual(assessment.uniqueTopics, [.openDirectoryStuckOffline])
+        XCTAssertEqual(assessment.primaryTopic, .openDirectoryStuckOffline)
+        XCTAssertEqual(assessment.destination, .topic(.openDirectoryStuckOffline))
+    }
+
+    func testDiagnosticAssessmentMultipleDistinctFindingsRouteToGeneralFAQ() {
+        let assessment = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .vpnOrDomainUnreachable),
+            DiagnosticFinding(topic: .credentialsExpiredOrAccountLocked)
+        ])
+
+        XCTAssertTrue(assessment.hasIssues)
+        XCTAssertEqual(assessment.uniqueTopics, [.vpnOrDomainUnreachable, .credentialsExpiredOrAccountLocked])
+        XCTAssertNil(assessment.primaryTopic)
+        XCTAssertEqual(assessment.destination, .generalFAQ)
+    }
+
+    func testDiagnosticAssessmentMergingPreservesOrderAndDeduplicatesTopics() {
+        let first = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .machineNotBoundToDomain),
+            DiagnosticFinding(topic: .staleCacheOrInvalidData)
+        ])
+        let second = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .staleCacheOrInvalidData),
+            DiagnosticFinding(topic: .openDirectoryStuckOffline)
+        ])
+        let third = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .machineNotBoundToDomain),
+            DiagnosticFinding(topic: .vpnOrDomainUnreachable)
+        ])
+
+        let merged = DiagnosticAssessment.merging([first, second, third])
+
+        XCTAssertEqual(
+            merged.uniqueTopics,
+            [.machineNotBoundToDomain, .staleCacheOrInvalidData, .openDirectoryStuckOffline, .vpnOrDomainUnreachable]
+        )
+        XCTAssertEqual(merged.findings.count, 4)
+        XCTAssertEqual(merged.findings[0].topic, .machineNotBoundToDomain)
+        XCTAssertEqual(merged.findings[1].topic, .staleCacheOrInvalidData)
+        XCTAssertEqual(merged.findings[2].topic, .openDirectoryStuckOffline)
+        XCTAssertEqual(merged.findings[3].topic, .vpnOrDomainUnreachable)
+        XCTAssertNil(merged.primaryTopic)
+        XCTAssertEqual(merged.destination, .generalFAQ)
+    }
+
+    func testParseOpenDirectoryADNodesOfflineDetectsOfflineSubnodes() {
+        let output = """
+        /Search                                 Online
+        /Local/Default                          Online
+        /Active Directory                       Online
+        /Active Directory/BP-ITAKA              Offline
+        /Active Directory/BP-ITAKA/All Domains  Offline
+        """
+        XCTAssertTrue(TroubleshootingClassifier.parseOpenDirectoryADNodesOffline(from: output))
+    }
+
+    func testParseOpenDirectoryADNodesOfflineReturnsFalseWhenOnline() {
+        let output = """
+        /Search                                 Online
+        /Local/Default                          Online
+        /Active Directory                       Online
+        /Active Directory/BP-ITAKA              Online
+        /Active Directory/BP-ITAKA/All Domains  Online
+        """
+        XCTAssertFalse(TroubleshootingClassifier.parseOpenDirectoryADNodesOffline(from: output))
+    }
+
+    func testParseOpenDirectoryADNodesOfflineReturnsFalseWhenNoADSubnodes() {
+        let output = """
+        /Search         Online
+        /Local/Default  Online
+        /Active Directory Online
+        """
+        XCTAssertFalse(TroubleshootingClassifier.parseOpenDirectoryADNodesOffline(from: output))
+    }
+
+    func testParseLDAPSRVHostsParsesHostsStripsTrailingDotAndDeduplicates() {
+        let output = """
+        _ldap._tcp.bp-itaka.net has SRV record 0 100 389 dc01.bp-itaka.net.
+        _ldap._tcp.bp-itaka.net has SRV record 0 100 389 dc02.bp-itaka.net.
+        _ldap._tcp.bp-itaka.net has SRV record 0 100 389 dc01.bp-itaka.net.
+        """
+        let parsed = TroubleshootingClassifier.parseLDAPSRVHosts(from: output)
+
+        XCTAssertEqual(parsed.count, 2)
+        XCTAssertEqual(parsed[0].host, "dc01.bp-itaka.net")
+        XCTAssertEqual(parsed[0].port, 389)
+        XCTAssertEqual(parsed[1].host, "dc02.bp-itaka.net")
+        XCTAssertEqual(parsed[1].port, 389)
+    }
+
+    func testParseLDAPSRVHostsReturnsEmptyArrayOnMalformedOrErrorOutput() {
+        XCTAssertTrue(TroubleshootingClassifier.parseLDAPSRVHosts(from: "").isEmpty)
+        XCTAssertTrue(TroubleshootingClassifier.parseLDAPSRVHosts(from: "Host _ldap._tcp.bp-itaka.net not found: 3(NXDOMAIN)\n").isEmpty)
+        XCTAssertTrue(TroubleshootingClassifier.parseLDAPSRVHosts(from: "_ldap._tcp.bp-itaka.net has SRV record").isEmpty)
+        XCTAssertTrue(TroubleshootingClassifier.parseLDAPSRVHosts(from: "_ldap._tcp.bp-itaka.net has SRV record 0 100 invalid_port dc01.bp-itaka.net.").isEmpty)
+    }
+
+    func testClassifyADFailureWhenConfiguredDomainIsNilOrEmpty() {
+        let assessment = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: nil,
+            hadStaleLocalSearchTimestamp: false,
+            hadCommandFailures: false,
+            openDirectoryNodesOffline: nil,
+            domainControllerReachable: nil,
+            passwordExpired: false
+        )
+        XCTAssertEqual(assessment.primaryTopic, .machineNotBoundToDomain)
+        XCTAssertEqual(assessment.destination, .topic(.machineNotBoundToDomain))
+        XCTAssertEqual(assessment.findings.first?.technicalCode, "PM-AD-001")
+
+        let emptyAssessment = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: "   ",
+            hadStaleLocalSearchTimestamp: false,
+            hadCommandFailures: false,
+            openDirectoryNodesOffline: nil,
+            domainControllerReachable: nil,
+            passwordExpired: false
+        )
+        XCTAssertEqual(emptyAssessment.destination, .topic(.machineNotBoundToDomain))
+    }
+
+    func testClassifyADFailureWhenOpenDirectoryStuckOffline() {
+        let assessment = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: "bp-itaka.net",
+            hadStaleLocalSearchTimestamp: false,
+            hadCommandFailures: true,
+            openDirectoryNodesOffline: true,
+            domainControllerReachable: true,
+            passwordExpired: false
+        )
+        XCTAssertEqual(assessment.primaryTopic, .openDirectoryStuckOffline)
+        XCTAssertEqual(assessment.destination, .topic(.openDirectoryStuckOffline))
+        XCTAssertEqual(assessment.findings.first?.technicalCode, "PM-AD-002")
+    }
+
+    func testClassifyADFailureWhenDomainControllerUnreachable() {
+        let assessment = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: "bp-itaka.net",
+            hadStaleLocalSearchTimestamp: false,
+            hadCommandFailures: true,
+            openDirectoryNodesOffline: false,
+            domainControllerReachable: false,
+            passwordExpired: false
+        )
+        XCTAssertEqual(assessment.primaryTopic, .vpnOrDomainUnreachable)
+        XCTAssertEqual(assessment.destination, .topic(.vpnOrDomainUnreachable))
+        XCTAssertEqual(assessment.findings.first?.technicalCode, "PM-AD-003")
+    }
+
+    func testClassifyADFailureWhenStaleLocalSearchWithoutCommandFailures() {
+        let assessment = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: "bp-itaka.net",
+            hadStaleLocalSearchTimestamp: true,
+            hadCommandFailures: false,
+            openDirectoryNodesOffline: nil,
+            domainControllerReachable: nil,
+            passwordExpired: false
+        )
+        XCTAssertEqual(assessment.primaryTopic, .staleCacheOrInvalidData)
+        XCTAssertEqual(assessment.destination, .topic(.staleCacheOrInvalidData))
+        XCTAssertEqual(assessment.findings.first?.technicalCode, "PM-AD-004")
+    }
+
+    func testClassifyADFailureWhenPasswordExpiredAndDomainUnreachableRoutesToGeneralFAQ() {
+        let assessment = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: "bp-itaka.net",
+            hadStaleLocalSearchTimestamp: false,
+            hadCommandFailures: true,
+            openDirectoryNodesOffline: false,
+            domainControllerReachable: false,
+            passwordExpired: true
+        )
+        XCTAssertNil(assessment.primaryTopic)
+        XCTAssertEqual(assessment.destination, .generalFAQ)
+        XCTAssertEqual(assessment.uniqueTopics, [.vpnOrDomainUnreachable, .credentialsExpiredOrAccountLocked])
+        XCTAssertEqual(assessment.findings.map(\.technicalCode), ["PM-AD-003", "PM-AD-005"])
+    }
+
+    func testDiagnosticAssessmentPrioritizesCriticalADIssueOverHelperAndNotifications() {
+        let adAssessment = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .openDirectoryStuckOffline, technicalCode: "PM-AD-002")
+        ])
+        let helperAssessment = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .backgroundHelperDisabled, technicalCode: "PM-HLP-001")
+        ])
+        let notificationAssessment = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .notificationsPermissionDenied, technicalCode: "PM-NTF-001")
+        ])
+
+        let mergedAll = DiagnosticAssessment.merging([adAssessment, helperAssessment, notificationAssessment])
+        XCTAssertEqual(mergedAll.primaryTopic, .openDirectoryStuckOffline)
+        XCTAssertEqual(mergedAll.destination, .topic(.openDirectoryStuckOffline))
+
+        let mergedSecondary = DiagnosticAssessment.merging([helperAssessment, notificationAssessment])
+        XCTAssertEqual(mergedSecondary.primaryTopic, .backgroundHelperDisabled)
+        XCTAssertEqual(mergedSecondary.destination, .topic(.backgroundHelperDisabled))
+
+        let mergedSamePriority = DiagnosticAssessment(findings: [
+            DiagnosticFinding(topic: .backgroundHelperDisabled),
+            DiagnosticFinding(topic: .updateNetworkOrProxyError)
+        ])
+        XCTAssertNil(mergedSamePriority.primaryTopic)
+        XCTAssertEqual(mergedSamePriority.destination, .generalFAQ)
+    }
+
+    func testParseLDAPSRVHostsSortsByPriorityAscendingThenWeightDescending() {
+        let output = """
+        _ldap._tcp.bp-itaka.net has SRV record 20 100 389 dc-remote.bp-itaka.net.
+        _ldap._tcp.bp-itaka.net has SRV record 10 50 389 dc-primary-low.bp-itaka.net.
+        _ldap._tcp.bp-itaka.net has SRV record 10 200 389 dc-primary-high.bp-itaka.net.
+        _ldap._tcp.bp-itaka.net has SRV record 0 100 389 dc-top.bp-itaka.net.
+        """
+        let parsed = TroubleshootingClassifier.parseLDAPSRVHosts(from: output)
+
+        XCTAssertEqual(
+            parsed.map(\.host),
+            [
+                "dc-top.bp-itaka.net",
+                "dc-primary-high.bp-itaka.net",
+                "dc-primary-low.bp-itaka.net",
+                "dc-remote.bp-itaka.net"
+            ]
+        )
+    }
+
+    func testClassifyADFailureHandlesIndeterminateReachabilityExplicitly() {
+        let offlineUnknownDC = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: "bp-itaka.net",
+            hadStaleLocalSearchTimestamp: true,
+            hadCommandFailures: true,
+            openDirectoryNodesOffline: true,
+            domainControllerReachable: nil,
+            passwordExpired: false
+        )
+        XCTAssertEqual(offlineUnknownDC.destination, .topic(.vpnOrDomainUnreachable))
+        XCTAssertEqual(offlineUnknownDC.findings.first?.technicalCode, "PM-AD-003")
+
+        let commandFailureUnknownProbes = TroubleshootingClassifier.classifyADFailure(
+            configuredDomain: "bp-itaka.net",
+            hadStaleLocalSearchTimestamp: false,
+            hadCommandFailures: true,
+            openDirectoryNodesOffline: nil,
+            domainControllerReachable: nil,
+            passwordExpired: false
+        )
+        XCTAssertEqual(commandFailureUnknownProbes.destination, .topic(.vpnOrDomainUnreachable))
+        XCTAssertEqual(commandFailureUnknownProbes.findings.first?.technicalCode, "PM-AD-003")
+    }
+
+    func testErrorToTopicMappersForPasswordChangeError() {
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PasswordChangeError.passwordPolicyFailed), .passwordPolicyViolation)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PasswordChangeError.passwordChangeTooSoon), .passwordPolicyViolation)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PasswordChangeError.currentPasswordInvalid), .currentPasswordOrCredentialsInvalid)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PasswordChangeError.accountLocked), .currentPasswordOrCredentialsInvalid)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PasswordChangeError.activeDirectoryRequired), .machineNotBoundToDomain)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PasswordChangeError.domainUnavailable), .vpnOrDomainUnreachable)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PasswordChangeError.operationFailed), .passwordChangeFailed)
+    }
+
+    func testErrorToTopicMappersForKeychainPasswordSyncError() {
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: KeychainPasswordSyncError.keychainLockedOrUnavailable), .keychainSyncFailed)
+    }
+
+    func testErrorToTopicMappersForPMUpdateError() {
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PMUpdateError.invalidGitHubResponse), .updateNetworkOrProxyError)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PMUpdateError.invalidManifestSignature), .updateVerificationFailed)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PMUpdateError.checksumMismatch(expected: "e", actual: "a")), .updateVerificationFailed)
+        XCTAssertEqual(TroubleshootingClassifier.topic(for: PMUpdateError.installationFailed("err")), .updateInstallFailed)
+    }
+
+    func testTroubleshootingDestinationForBackgroundUpdateErrorMessages() {
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: "Signature verification failed"),
+            .topic(.updateVerificationFailed)
+        )
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: "Checksum mismatch in downloaded archive"),
+            .topic(.updateVerificationFailed)
+        )
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: "Insecure application bundle permission denied"),
+            .topic(.updateInstallFailed)
+        )
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: "Install process failed to move bundle"),
+            .topic(.updateInstallFailed)
+        )
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: "Network request timed out contacting GitHub"),
+            .topic(.updateNetworkOrProxyError)
+        )
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: "Proxy server returned 502 bad gateway"),
+            .topic(.updateNetworkOrProxyError)
+        )
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: "Unknown generic error"),
+            .generalFAQ
+        )
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: ""),
+            .generalFAQ
+        )
+        XCTAssertEqual(
+            TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: nil),
+            .generalFAQ
+        )
+    }
+
+    func testADManagerPasswordCheckResultHappyPathDoesNotInvokeProbes() throws {
+        var probeCallCount = 0
+        let recentLastSet = Date().addingTimeInterval(-2 * 86400) // 2 days ago -> ~28 days remaining
+        let manager = ActiveDirectoryManager(
+            currentDomain: { "bp-itaka.net" },
+            adNodeName: { _ in "BP-ITAKA" },
+            adOutputReader: { _, _ in self.smbPasswordLastSetOutput(for: recentLastSet) },
+            localOutputReader: { _ in
+                XCTFail("localOutputReader should not be invoked on successful AD read")
+                throw ADError.userNotFound
+            },
+            adNodesOfflineProbe: {
+                probeCallCount += 1
+                return false
+            },
+            domainReachabilityProbe: { _ in
+                probeCallCount += 1
+                return true
+            }
+        )
+
+        let result = try manager.getPasswordCheckResult(for: "kamil")
+
+        XCTAssertEqual(probeCallCount, 0)
+        XCTAssertFalse(result.info.isFromCache)
+        XCTAssertFalse(result.info.isExpired)
+        XCTAssertEqual(result.assessment, .healthy)
+        XCTAssertEqual(manager.lastAssessment, .healthy)
+    }
+
+    func testADManagerPasswordCheckResultHappyPathExpiredPasswordDoesNotInvokeProbes() throws {
+        var probeCallCount = 0
+        let expiredLastSet = Date().addingTimeInterval(-35 * 86400) // 35 days ago -> expired (30 day max age)
+        let manager = ActiveDirectoryManager(
+            currentDomain: { "bp-itaka.net" },
+            adNodeName: { _ in "BP-ITAKA" },
+            adOutputReader: { _, _ in self.smbPasswordLastSetOutput(for: expiredLastSet) },
+            localOutputReader: { _ in
+                XCTFail("localOutputReader should not be invoked on successful AD read")
+                throw ADError.userNotFound
+            },
+            adNodesOfflineProbe: {
+                probeCallCount += 1
+                return false
+            },
+            domainReachabilityProbe: { _ in
+                probeCallCount += 1
+                return true
+            }
+        )
+
+        let result = try manager.getPasswordCheckResult(for: "kamil")
+
+        XCTAssertEqual(probeCallCount, 0)
+        XCTAssertFalse(result.info.isFromCache)
+        XCTAssertTrue(result.info.isExpired)
+        XCTAssertEqual(result.assessment.destination, .topic(.credentialsExpiredOrAccountLocked))
+        XCTAssertEqual(manager.lastAssessment.destination, .topic(.credentialsExpiredOrAccountLocked))
+    }
+
+    func testADManagerPasswordCheckResultFailureStuckOfflineReturnsCacheAndInvokesProbes() throws {
+        let cachedInfo = PasswordInfo(
+            lastSetDate: Date().addingTimeInterval(-5 * 86400),
+            daysUntilExpiration: 25,
+            expiryDate: Date().addingTimeInterval(25 * 86400),
+            isFromCache: false
+        )
+        PasswordCache.shared.save(cachedInfo)
+
+        var adOfflineCallCount = 0
+        var dcReachableCallCount = 0
+
+        let manager = ActiveDirectoryManager(
+            currentDomain: { "bp-itaka.net" },
+            adNodeName: { _ in nil },
+            adOutputReader: { _, path in
+                if path == "/Search" {
+                    throw ADError.invalidData
+                } else {
+                    throw ADError.commandFailed("Node offline")
+                }
+            },
+            localOutputReader: { _ in
+                throw ADError.userNotFound
+            },
+            adNodesOfflineProbe: {
+                adOfflineCallCount += 1
+                return true
+            },
+            domainReachabilityProbe: { domain in
+                XCTAssertEqual(domain, "bp-itaka.net")
+                dcReachableCallCount += 1
+                return true
+            }
+        )
+
+        let result = try manager.getPasswordCheckResult(for: "kamil")
+
+        XCTAssertGreaterThan(adOfflineCallCount, 0)
+        XCTAssertGreaterThan(dcReachableCallCount, 0)
+        XCTAssertTrue(result.info.isFromCache)
+        XCTAssertFalse(result.info.isExpired)
+        XCTAssertEqual(result.assessment.destination, .topic(.openDirectoryStuckOffline))
+        XCTAssertEqual(manager.lastAssessment.destination, .topic(.openDirectoryStuckOffline))
+    }
+
+    func testADManagerPasswordCheckResultFailureDomainUnreachableReturnsCache() throws {
+        let cachedInfo = PasswordInfo(
+            lastSetDate: Date().addingTimeInterval(-3 * 86400),
+            daysUntilExpiration: 27,
+            expiryDate: Date().addingTimeInterval(27 * 86400),
+            isFromCache: false
+        )
+        PasswordCache.shared.save(cachedInfo)
+
+        var probeCallCount = 0
+
+        let manager = ActiveDirectoryManager(
+            currentDomain: { "bp-itaka.net" },
+            adNodeName: { _ in "BP-ITAKA" },
+            adOutputReader: { _, _ in
+                throw ADError.commandFailed("Network timeout")
+            },
+            localOutputReader: { _ in
+                throw ADError.userNotFound
+            },
+            adNodesOfflineProbe: {
+                probeCallCount += 1
+                return false
+            },
+            domainReachabilityProbe: { _ in
+                probeCallCount += 1
+                return false
+            }
+        )
+
+        let result = try manager.getPasswordCheckResult(for: "kamil")
+
+        XCTAssertGreaterThan(probeCallCount, 0)
+        XCTAssertTrue(result.info.isFromCache)
+        XCTAssertEqual(result.assessment.destination, .topic(.vpnOrDomainUnreachable))
+        XCTAssertEqual(manager.lastAssessment.destination, .topic(.vpnOrDomainUnreachable))
+    }
+
+    func testADManagerPasswordCheckResultFailureNoDomainConfiguredThrowsAndSetsAssessment() {
+        UserDefaults.standard.removeObject(forKey: cacheKey)
+        sharedDefaults?.removeObject(forKey: cacheKey)
+
+        var probeCallCount = 0
+
+        let manager = ActiveDirectoryManager(
+            currentDomain: { nil },
+            adNodeName: { _ in nil },
+            adOutputReader: { _, _ in
+                XCTFail("adOutputReader should not be called when currentDomain is nil")
+                throw ADError.commandFailed("unexpected")
+            },
+            localOutputReader: { _ in
+                throw ADError.invalidData
+            },
+            adNodesOfflineProbe: {
+                probeCallCount += 1
+                return nil
+            },
+            domainReachabilityProbe: { _ in
+                probeCallCount += 1
+                return nil
+            }
+        )
+
+        XCTAssertThrowsError(try manager.getPasswordCheckResult(for: "tester")) { error in
+            guard case .invalidData = (error as? ADError) else {
+                XCTFail("Expected ADError.invalidData, got \(error)")
+                return
+            }
+        }
+
+        XCTAssertEqual(probeCallCount, 0)
+        XCTAssertEqual(manager.lastAssessment.destination, .topic(.machineNotBoundToDomain))
+    }
 }

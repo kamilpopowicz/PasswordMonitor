@@ -58,6 +58,7 @@ public final class NotificationManager: ObservableObject {
     @Published private var isSnoozed = false
     @Published private var snoozeEndTime: Date?
     @Published public private(set) var latestPasswordInfo: PasswordInfo?
+    @Published public private(set) var latestDiagnosticAssessment: DiagnosticAssessment = .healthy
     @Published public private(set) var hasPerformedRefresh = false
     @Published public private(set) var isDomainAvailable = false
 
@@ -242,16 +243,24 @@ public final class NotificationManager: ObservableObject {
 
         let requestReason = reason
         Task.detached(priority: .userInitiated) {
+            let manager = ActiveDirectoryManager()
             let result: Result<PasswordInfo, Error>
+            let assessment: DiagnosticAssessment
             do {
-                let info = try ActiveDirectoryManager().getPasswordInfo(for: username)
-                result = .success(info)
+                let checkResult = try manager.getPasswordCheckResult(for: username)
+                result = .success(checkResult.info)
+                assessment = checkResult.assessment
             } catch {
                 result = .failure(error)
+                assessment = manager.lastAssessment
             }
 
             await MainActor.run {
-                NotificationManager.shared.completeRefresh(with: result, reason: requestReason)
+                NotificationManager.shared.completeRefresh(
+                    with: result,
+                    assessment: assessment,
+                    reason: requestReason
+                )
             }
         }
     }
@@ -297,9 +306,13 @@ public final class NotificationManager: ObservableObject {
                 self.isLiveRefreshInFlight = false
                 self.liveRefreshToken = nil
                 Logger.shared.log("Live refresh timed out after \(timeout)s")
+                let timeoutAssessment = DiagnosticAssessment(findings: [
+                    DiagnosticFinding(topic: .vpnOrDomainUnreachable, technicalCode: "PM-AD-TIMEOUT")
+                ])
                 self.handleLiveRefreshFallback(
                     reason: reason,
                     error: ADError.notConnected,
+                    assessment: timeoutAssessment,
                     shouldCheckNotification: shouldCheckNotification,
                     requestID: requestID,
                     onResult: onResult,
@@ -311,17 +324,22 @@ public final class NotificationManager: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + timeout, execute: timeoutWorkItem)
 
         Task.detached(priority: .userInitiated) {
+            let manager = ActiveDirectoryManager()
             let result: Result<PasswordInfo, Error>
+            let assessment: DiagnosticAssessment
             do {
-                let info = try ActiveDirectoryManager().getPasswordInfo(for: username)
-                result = .success(info)
+                let checkResult = try manager.getPasswordCheckResult(for: username)
+                result = .success(checkResult.info)
+                assessment = checkResult.assessment
             } catch {
                 result = .failure(error)
+                assessment = manager.lastAssessment
             }
 
             await MainActor.run {
                 NotificationManager.shared.finalizeLiveRefresh(
                     result: result,
+                    assessment: assessment,
                     token: token,
                     timeoutWorkItem: timeoutWorkItem,
                     reason: reason,
@@ -337,6 +355,7 @@ public final class NotificationManager: ObservableObject {
     @MainActor
     private func finalizeLiveRefresh(
         result: Result<PasswordInfo, Error>,
+        assessment: DiagnosticAssessment,
         token: UUID,
         timeoutWorkItem: DispatchWorkItem,
         reason: CheckReason,
@@ -351,6 +370,7 @@ public final class NotificationManager: ObservableObject {
         liveRefreshToken = nil
         completeLiveRefresh(
             with: result,
+            assessment: assessment,
             reason: reason,
             shouldCheckNotification: shouldCheckNotification,
             requestID: requestID,
@@ -366,7 +386,12 @@ public final class NotificationManager: ObservableObject {
     }
 
     @MainActor
-    private func completeRefresh(with result: Result<PasswordInfo, Error>, reason: CheckReason) {
+    private func completeRefresh(
+        with result: Result<PasswordInfo, Error>,
+        assessment: DiagnosticAssessment,
+        reason: CheckReason
+    ) {
+        latestDiagnosticAssessment = assessment
         isRefreshInFlight = false
         switch result {
         case .success(let info):
@@ -389,12 +414,14 @@ public final class NotificationManager: ObservableObject {
     @MainActor
     private func completeLiveRefresh(
         with result: Result<PasswordInfo, Error>,
+        assessment: DiagnosticAssessment,
         reason: CheckReason,
         shouldCheckNotification: Bool,
         requestID: String?,
         onResult: ((PasswordInfo) -> Void)?,
         onError: ((Error) -> Void)?
     ) {
+        latestDiagnosticAssessment = assessment
         switch result {
         case .success(let info):
             latestPasswordInfo = info
@@ -410,6 +437,7 @@ public final class NotificationManager: ObservableObject {
             handleLiveRefreshFallback(
                 reason: reason,
                 error: error,
+                assessment: assessment,
                 shouldCheckNotification: shouldCheckNotification,
                 requestID: requestID,
                 onResult: onResult,
@@ -422,11 +450,13 @@ public final class NotificationManager: ObservableObject {
     private func handleLiveRefreshFallback(
         reason: CheckReason,
         error: Error,
+        assessment: DiagnosticAssessment,
         shouldCheckNotification: Bool,
         requestID: String?,
         onResult: ((PasswordInfo) -> Void)?,
         onError: ((Error) -> Void)?
     ) {
+        latestDiagnosticAssessment = assessment
         hasPerformedRefresh = true
         isDomainAvailable = false
         if deliverCachedInfo(reason: reason, shouldCheckNotification: false, requestID: requestID, onResult: onResult) {

@@ -135,6 +135,7 @@ struct SettingsView: View {
     @EnvironmentObject var languageSettings: LanguageSettings
     @EnvironmentObject var themeManager: ThemeManager
     @EnvironmentObject var updateRequestCenter: UpdateRequestCenter
+    @EnvironmentObject private var helpRouter: HelpRouter
     @ObservedObject private var updateMonitor = PMUpdateMonitor.shared
 
     // EDYTOWANE wartości (UI)
@@ -341,6 +342,13 @@ struct SettingsView: View {
             }
             .font(.caption)
             .foregroundColor(PMTheme.textSecondary)
+
+            if helperStatus != .enabled {
+                Button(LanguageSettings.localizedString("troubleshooting_open_guide")) {
+                    openHelp(destination: .topic(.backgroundHelperDisabled))
+                }
+                .pmButton(role: .secondary, size: .compact)
+            }
         }
     }
 
@@ -394,6 +402,11 @@ struct SettingsView: View {
                     NotificationManager.shared.showTestNotification(expirationDate: testDate)
                 }
                 .pmButton()
+
+                Button(LanguageSettings.localizedString("troubleshooting_notifications_link")) {
+                    openHelp(destination: .topic(helperStatus != .enabled ? .backgroundHelperDisabled : .notificationsSuppressedBySchedule))
+                }
+                .pmButton(role: .secondary, size: .compact)
             }
         }
     }
@@ -567,6 +580,13 @@ struct SettingsView: View {
                         .pmMultilineText()
                 }
                 .pmButton(role: .primary)
+
+                if backgroundUpdateErrorText != nil {
+                    Button(LanguageSettings.localizedString("troubleshooting_updates_link")) {
+                        openHelp(destination: TroubleshootingClassifier.destination(forBackgroundUpdateErrorMessage: updateMonitor.state.lastBackgroundError))
+                    }
+                    .pmButton(role: .secondary, size: .compact)
+                }
             }
         }
     }
@@ -587,6 +607,15 @@ struct SettingsView: View {
                         .foregroundColor(PMTheme.textPrimary)
                         .pmMultilineText()
                     helperStatusValue
+                }
+            }
+
+            if helperStatus != .enabled {
+                PMAdaptiveActionRow {
+                    Button(LanguageSettings.localizedString("troubleshooting_open_guide")) {
+                        openHelp(destination: .topic(.backgroundHelperDisabled))
+                    }
+                    .pmButton(role: .secondary, size: .compact)
                 }
             }
         }
@@ -615,6 +644,11 @@ struct SettingsView: View {
 
     private var footerActions: some View {
         HStack(spacing: PMLayout.compactSpacing) {
+            Button(LanguageSettings.localizedString("menu_help_faq")) {
+                openHelp(destination: .generalFAQ)
+            }
+            .pmButton(role: .secondary, size: .compact)
+
             if isDirty {
                 HStack(spacing: PMLayout.tightSpacing) {
                     Circle()
@@ -1073,6 +1107,12 @@ struct SettingsView: View {
     private func handleOpenAboutAndCheckUpdatesTap() {
         updateRequestCenter.requestCheck()
         presentWindow(id: AppWindowID.about)
+    }
+
+    private func openHelp(destination: TroubleshootingDestination) {
+        helpRouter.prepareNavigation(to: destination)
+        openWindow(id: AppWindowID.help)
+        appState.presentWindow(id: AppWindowID.help)
     }
 
     private func presentWindow(id: String) {

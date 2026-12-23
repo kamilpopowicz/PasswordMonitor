@@ -84,6 +84,12 @@
   <sub><em>Built-in diagnostic logs viewer with color-coded severity levels, search, auto-refresh controls, and strict no-PII logging.</em></sub>
 </p>
 
+### In-App Help, FAQ & Contextual Troubleshooting
+
+- **Built-in Help & FAQ Window (`⌘?`)**: Searchable catalog of 17 troubleshooting topics across Domain & VPN, Password Change & Keychain, Notifications & Background Service, Updates, and General Support — with clear cause explanations, step-by-step instructions, quick actions, and copyable Terminal commands with safety notes.
+- **Contextual Troubleshooting Button**: When an issue is detected in the menu bar popover, password change dialog, Settings, or About/Update screens, a **Troubleshooting** action deep-links directly to the exact matching fix (or opens the full FAQ overview when multiple or unrecognized issues occur).
+- **Typed Diagnostics (Zero Log Scraping)**: Uses structured diagnostic assessments and failure-path-only probes (`odutil` node state + LDAP SRV reachability) to distinguish a disconnected VPN from a frozen macOS `opendirectoryd` session with zero overhead on healthy checks.
+
 ### Cryptographically Verified Auto-Updater
 
 - Direct updates distributed via GitHub Releases with zero external dependencies.
@@ -152,6 +158,18 @@ Because direct-distribution releases are ad-hoc signed rather than signed with a
 </details>
 
 <details>
+<summary><strong>Connected to VPN, but app still reports no domain connection (PM-AD-002)</strong></summary>
+
+Even when corporate VPN and domain controllers are reachable over the network, macOS `opendirectoryd` can occasionally get stuck after sleep/wake and leave `/Active Directory/<DOMAIN>` nodes `Offline`.
+- PasswordMonitor automatically detects this condition on failed AD checks and surfaces a contextual **Troubleshooting** button in the menu bar popover.
+- **Resolution**: Restart the frozen macOS Directory Service daemon in Terminal (macOS restarts it automatically within a second without modifying passwords or domain binding):
+  ```bash
+  sudo killall opendirectoryd
+  ```
+  Wait 2–3 seconds and click **Check now** in the menu bar popover.
+</details>
+
+<details>
 <summary><strong>"Domain Unavailable" (PM-PWD-003) when checking or changing password</strong></summary>
 
 Active Directory queries and password modification require direct communication with domain controllers (Kerberos / LDAP / SMB).
@@ -173,6 +191,8 @@ When your Active Directory password is changed, macOS maintains a local `login.k
   `~/Library/Logs/PasswordMonitor/`
 - Logs are created with owner-only access permissions (`chmod 0600`) and are never uploaded anywhere.
 - Password entries, raw secrets, and sensitive directory payloads are strictly omitted from logs. Failures produce stable diagnostic codes:
+  - `PM-AD-001` – `PM-AD-005` / `PM-AD-TIMEOUT`: Active Directory binding, frozen `opendirectoryd` node, VPN/DC reachability, stale cache, or expired credentials
+  - `PM-HLP-001` / `PM-NTF-001`: Background helper disabled or macOS notification permission denied
   - `PM-PWD-001`: Current password invalid
   - `PM-PWD-002`: Password does not meet domain complexity policy
   - `PM-PWD-003`: Domain controller unreachable / VPN disconnected

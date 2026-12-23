@@ -18,12 +18,14 @@ enum AppWindowID {
     static let logs = "logs-window"
     static let aiRequirements = "ai-check-window"
     static let passwordChange = "password-change-window"
+    static let help = "help-window"
 
     static let standard: Set<String> = [
         settings,
         about,
         logs,
-        aiRequirements
+        aiRequirements,
+        help
     ]
 
     static let managed = standard.union([passwordChange])
@@ -70,6 +72,7 @@ struct PasswordMonitorApp: App {
     @StateObject private var languageSettings = LanguageSettings()
     @StateObject private var themeManager = ThemeManager()
     @StateObject private var updateRequestCenter = UpdateRequestCenter()
+    @StateObject private var helpRouter = HelpRouter()
 
     var body: some Scene {
         // Menu bar extra (macOS 13+)
@@ -79,6 +82,7 @@ struct PasswordMonitorApp: App {
                 .environmentObject(themeManager)
                 .environmentObject(languageSettings)
                 .environmentObject(updateRequestCenter)
+                .environmentObject(helpRouter)
                 .environment(\.locale, languageSettings.locale)
                 .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
                 .pmThemeApplying(themeManager.isApplyingTheme)
@@ -91,7 +95,8 @@ struct PasswordMonitorApp: App {
                         appState: appState,
                         languageSettings: languageSettings,
                         themeManager: themeManager,
-                        updateRequestCenter: updateRequestCenter
+                        updateRequestCenter: updateRequestCenter,
+                        helpRouter: helpRouter
                     )
                 }
         }
@@ -103,6 +108,7 @@ struct PasswordMonitorApp: App {
                 .environmentObject(themeManager)
                 .environmentObject(languageSettings)
                 .environmentObject(updateRequestCenter)
+                .environmentObject(helpRouter)
                 .environment(\.locale, languageSettings.locale)
                 .pmWindowMinSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
                 .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
@@ -119,6 +125,7 @@ struct PasswordMonitorApp: App {
                 .environmentObject(themeManager)
                 .environmentObject(languageSettings)
                 .environmentObject(updateRequestCenter)
+                .environmentObject(helpRouter)
                 .environment(\.locale, languageSettings.locale)
                 .pmWindowMinSize()
                 .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
@@ -134,6 +141,7 @@ struct PasswordMonitorApp: App {
                 .environmentObject(appState)
                 .environmentObject(themeManager)
                 .environmentObject(updateRequestCenter)
+                .environmentObject(helpRouter)
                 .environment(\.locale, languageSettings.locale)
                 .pmWindowMinSize()
                 .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
@@ -148,6 +156,7 @@ struct PasswordMonitorApp: App {
             AIRequirementsView()
                 .environmentObject(themeManager)
                 .environmentObject(updateRequestCenter)
+                .environmentObject(helpRouter)
                 .environment(\.locale, languageSettings.locale)
                 .pmWindowMinSize()
                 .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
@@ -157,12 +166,30 @@ struct PasswordMonitorApp: App {
                 .updateStatusOverlay()
         }
         .windowResizability(.automatic)
+
+        Window(LanguageSettings.localizedString("help_window_title", languageCode: languageSettings.selectedLanguageCode), id: AppWindowID.help) {
+            HelpCenterView()
+                .environmentObject(appState)
+                .environmentObject(themeManager)
+                .environmentObject(languageSettings)
+                .environmentObject(updateRequestCenter)
+                .environmentObject(helpRouter)
+                .environment(\.locale, languageSettings.locale)
+                .pmWindowMinSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
+                .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
+                .pmWindowBackground(reduced: themeManager.isApplyingTheme)
+                .pmThemeApplying(themeManager.isApplyingTheme)
+                .background(AppWindowLifecycleBridge(id: AppWindowID.help, appState: appState))
+                .updateStatusOverlay()
+        }
+        .windowResizability(.automatic)
         
         // Skróty i menu
         .commands {
             AppCommands(
                 appState: appState,
-                updateRequestCenter: updateRequestCenter
+                updateRequestCenter: updateRequestCenter,
+                helpRouter: helpRouter
             )
         }
     }
@@ -172,6 +199,7 @@ struct AppCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     let appState: AppState
     let updateRequestCenter: UpdateRequestCenter
+    let helpRouter: HelpRouter
     
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
@@ -195,6 +223,14 @@ struct AppCommands: Commands {
                 updateRequestCenter.requestCheck()
                 presentWindow(id: AppWindowID.about)
             }
+        }
+
+        CommandGroup(replacing: .help) {
+            Button(LanguageSettings.localizedString("menu_help_faq")) {
+                helpRouter.prepareNavigation(to: .generalFAQ)
+                presentWindow(id: AppWindowID.help)
+            }
+            .keyboardShortcut("?", modifiers: .command)
         }
     }
 
@@ -295,6 +331,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let passwordChangeWindowIdentifier = NSUserInterfaceItemIdentifier(AppWindowID.passwordChange)
     private var passwordChangeWindow: NSWindow?
     private var manualAboutWindow: NSWindow?
+    private var manualHelpWindow: NSWindow?
+    private weak var helpRouter: HelpRouter?
     private var passwordChangeLocalObserver: NSObjectProtocol?
     private var passwordChangeDistributedObserver: NSObjectProtocol?
     private var appState: AppState?
@@ -307,12 +345,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         appState: AppState,
         languageSettings: LanguageSettings,
         themeManager: ThemeManager,
-        updateRequestCenter: UpdateRequestCenter
+        updateRequestCenter: UpdateRequestCenter,
+        helpRouter: HelpRouter
     ) {
         self.appState = appState
         self.languageSettings = languageSettings
         self.themeManager = themeManager
         self.updateRequestCenter = updateRequestCenter
+        self.helpRouter = helpRouter
+        helpRouter.onOpenHelpWindow = { [weak self] in
+            self?.presentHelpWindow()
+        }
         consumePendingUpdateInstallRequestIfPossible()
     }
     
@@ -431,6 +474,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let content = PasswordChangeView(
             onCancel: { [weak self] in
                 self?.closePasswordChangeWindow()
+            },
+            onOpenTroubleshooting: { [weak self] topic in
+                self?.openHelp(topic: topic)
             }
         )
         .updateStatusOverlay(
@@ -514,6 +560,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if notification.object as? NSWindow === manualAboutWindow {
             manualAboutWindow = nil
         }
+        if notification.object as? NSWindow === manualHelpWindow {
+            manualHelpWindow = nil
+        }
         hideDockWhenNoAppWindowIsOpen()
     }
 
@@ -545,7 +594,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.makeKeyAndOrderFront(nil)
             return
         }
-        guard let appState, let languageSettings, let themeManager, let updateRequestCenter else {
+        guard let appState, let languageSettings, let themeManager, let updateRequestCenter, let helpRouter else {
             PMUpdateMonitor.shared.setPendingInstallRequest()
             return
         }
@@ -555,6 +604,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .environmentObject(themeManager)
             .environmentObject(languageSettings)
             .environmentObject(updateRequestCenter)
+            .environmentObject(helpRouter)
             .environment(\.locale, languageSettings.locale)
             .pmWindowMinSize()
             .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
@@ -589,6 +639,59 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         manualAboutWindow = window
         appState.registerWindow(window, id: AppWindowID.about)
         appState.presentWindow(id: AppWindowID.about)
+    }
+
+    @MainActor
+    private func openHelp(topic: TroubleshootingTopicID?) {
+        helpRouter?.open(topic: topic)
+    }
+
+    @MainActor
+    private func presentHelpWindow() {
+        if let window = existingWindow(id: AppWindowID.help) {
+            appState?.presentWindow(id: AppWindowID.help)
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        guard let appState, let languageSettings, let themeManager, let updateRequestCenter, let helpRouter else {
+            return
+        }
+
+        let content = HelpCenterView()
+            .environmentObject(appState)
+            .environmentObject(themeManager)
+            .environmentObject(languageSettings)
+            .environmentObject(updateRequestCenter)
+            .environmentObject(helpRouter)
+            .environment(\.locale, languageSettings.locale)
+            .pmWindowMinSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
+            .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
+            .pmWindowBackground(reduced: themeManager.isApplyingTheme)
+            .pmThemeApplying(themeManager.isApplyingTheme)
+            .background(AppWindowLifecycleBridge(id: AppWindowID.help, appState: appState))
+            .updateStatusOverlay()
+
+        let window = NSWindow(
+            contentRect: NSRect(
+                origin: .zero,
+                size: NSSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
+            ),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = LanguageSettings.localizedString("help_window_title", languageCode: languageSettings.selectedLanguageCode)
+        window.identifier = NSUserInterfaceItemIdentifier(AppWindowID.help)
+        window.titlebarAppearsTransparent = true
+        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        window.contentViewController = NSHostingController(rootView: content)
+        window.minSize = NSSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.center()
+        manualHelpWindow = window
+        appState.registerWindow(window, id: AppWindowID.help)
+        appState.presentWindow(id: AppWindowID.help)
     }
 
     private func existingWindow(id: String) -> NSWindow? {
