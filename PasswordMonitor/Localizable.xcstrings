@@ -6380,6 +6380,134 @@
         }
       }
     },
+    "settings_workday_custom_options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom holiday and buffer settings"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Własne ustawienia świąt i bufora"
+          }
+        }
+      }
+    },
+    "settings_workday_extra_buffer_footnote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the first reminder day falls on a weekend or public holiday, it shifts to the last working day before it plus this extra workday buffer."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdy pierwszy dzień przypomnienia wypada w weekend lub święto, przesuwa się na ostatni dzień roboczy przed nim plus ten zapas dni roboczych."
+          }
+        }
+      }
+    },
+    "settings_workday_extra_buffer_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra workday buffer"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodatkowy zapas (dni robocze)"
+          }
+        }
+      }
+    },
+    "settings_workday_region_auto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatyczny"
+          }
+        }
+      }
+    },
+    "settings_workday_region_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holiday calendar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendarz świąt"
+          }
+        }
+      }
+    },
+    "settings_workday_region_weekends_only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekends only"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko weekendy"
+          }
+        }
+      }
+    },
+    "settings_workday_shift_subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify earlier if the first reminder day falls on a weekend or public holiday."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Powiadom wcześniej, jeśli pierwszy dzień przypomnienia wypada w weekend lub święto."
+          }
+        }
+      }
+    },
+    "settings_workday_shift_toggle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account for weekends and holidays"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uwzględniaj weekendy i święta"
+          }
+        }
+      }
+    },
     "settings_window_title": {
       "localizations": {
         "en": {

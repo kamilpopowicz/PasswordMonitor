@@ -108,10 +108,24 @@ public final class NotificationManager: ObservableObject {
     static func isWithinWarningThreshold(
         now: Date,
         expirationDate: Date,
-        thresholdDays: Int
+        thresholdDays: Int,
+        workdayConfig: WorkdayAlertConfig = WorkdayAlertConfig.load(),
+        calendar: Calendar = .current,
+        locale: Locale = .current
     ) -> Bool {
-        let daysRemaining = PasswordExpirationMath.daysRemaining(until: expirationDate, from: now)
-        return daysRemaining <= thresholdDays
+        let daysRemaining = PasswordExpirationMath.daysRemaining(
+            until: expirationDate,
+            from: now,
+            calendar: calendar
+        )
+        let effectiveThreshold = PasswordExpirationMath.effectiveWarningThreshold(
+            for: expirationDate,
+            baseThreshold: thresholdDays,
+            workdayConfig: workdayConfig,
+            calendar: calendar,
+            locale: locale
+        )
+        return daysRemaining <= effectiveThreshold
     }
 
     static func isWithinQuietHours(now: Date, defaults: UserDefaults = .standard) -> Bool {

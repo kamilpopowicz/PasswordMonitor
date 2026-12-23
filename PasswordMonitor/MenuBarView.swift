@@ -23,6 +23,9 @@ struct MenuBarView: View {
     @ObservedObject private var notificationManager = NotificationManager.shared
     @ObservedObject private var updateMonitor = PMUpdateMonitor.shared
     @AppStorage("warning_threshold") private var warningThreshold = 7
+    @AppStorage(WorkdayAlertConfig.enabledKey) private var workdayShiftEnabled = WorkdayAlertConfig.defaultEnabled
+    @AppStorage(WorkdayAlertConfig.regionKey) private var workdayHolidayRegion = WorkdayAlertConfig.defaultRegion.rawValue
+    @AppStorage(WorkdayAlertConfig.extraBufferKey) private var workdayExtraBuffer = WorkdayAlertConfig.defaultExtraWorkdayBuffer
 
     @State private var isChecking = false
     @State private var lastMenuRefreshAt: Date = .distantPast
@@ -31,9 +34,15 @@ struct MenuBarView: View {
 
     private var currentSeverity: PasswordStatusSeverity {
         guard let info = notificationManager.latestPasswordInfo else { return .healthy }
+        let workdayConfig = WorkdayAlertConfig(
+            isEnabled: workdayShiftEnabled,
+            region: HolidayRegion(rawValue: workdayHolidayRegion) ?? .auto,
+            extraWorkdayBuffer: workdayExtraBuffer
+        )
         return PasswordExpirationMath.statusSeverity(
-            daysRemaining: info.currentDaysUntilExpiration,
-            warningThreshold: warningThreshold
+            expirationDate: info.expiryDate,
+            warningThreshold: warningThreshold,
+            workdayConfig: workdayConfig
         )
     }
 
