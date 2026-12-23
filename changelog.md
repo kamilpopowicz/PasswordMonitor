@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.0](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.13.1...v1.14.0) (2026-12-23)
+
+
+### Added
+
+* account for weekends and public holidays in warning threshold ([#81](https://github.com/kamilpopowicz/PasswordMonitor/issues/81)) ([9d44bc7](https://github.com/kamilpopowicz/PasswordMonitor/commit/9d44bc7a33835cbf87603794dd21d889bceb060a))
+* **help:** add in-app FAQ and contextual troubleshooting ([#21](https://github.com/kamilpopowicz/PasswordMonitor/issues/21)) ([#80](https://github.com/kamilpopowicz/PasswordMonitor/issues/80)) ([0109a4b](https://github.com/kamilpopowicz/PasswordMonitor/commit/0109a4b62ef3c6e7135cd59db2ed3f13988be451))
+
 ## [1.13.1](https://github.com/kamilpopowicz/PasswordMonitor/compare/v1.13.0...v1.13.1) (2026-12-10)
 
 
