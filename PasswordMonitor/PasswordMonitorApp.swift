@@ -197,6 +197,7 @@ struct PasswordMonitorApp: App {
 
 struct AppCommands: Commands {
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(AppModeConfig.advancedModeKey) private var advancedModeEnabled = AppModeConfig.defaultAdvancedMode
     let appState: AppState
     let updateRequestCenter: UpdateRequestCenter
     let helpRouter: HelpRouter
@@ -208,10 +209,12 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut(",", modifiers: .command)
 
-            Button(LanguageSettings.localizedString("menu_logs")) {
-                presentWindow(id: AppWindowID.logs)
+            if advancedModeEnabled {
+                Button(LanguageSettings.localizedString("menu_logs")) {
+                    presentWindow(id: AppWindowID.logs)
+                }
+                .keyboardShortcut("l", modifiers: .command)
             }
-            .keyboardShortcut("l", modifiers: .command)
         }
 
         CommandGroup(replacing: .appInfo) {
@@ -801,6 +804,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             "quiet_hours_start=\(defaults.string(forKey: "quiet_hours_start") ?? "(default)")",
             "quiet_hours_end=\(defaults.string(forKey: "quiet_hours_end") ?? "(default)")",
             "minimal_logging=\(defaults.object(forKey: "minimal_logging") as? Bool ?? true)",
+            "advanced_mode_enabled=\(AppModeConfig.isAdvancedModeEnabled(in: defaults))",
             "appLanguage=\(defaults.string(forKey: "appLanguage") ?? "(default)")",
             "theme_mode=\(defaults.string(forKey: "theme_mode") ?? "(default)")"
         ]

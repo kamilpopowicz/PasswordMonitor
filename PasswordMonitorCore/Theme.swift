@@ -688,6 +688,7 @@ public enum PMLayout {
     public static let footerMinHeight: CGFloat = 46
 
     public static let settingsNumberFieldWidth: CGFloat = 60
+    public static let settingsHolidayRegionPickerWidth: CGFloat = 190
     public static let settingsLanguageFormPadding: CGFloat = 16
     public static let settingsSidebarWidth: CGFloat = 112
     public static let settingsSidebarItemPaddingH: CGFloat = 8

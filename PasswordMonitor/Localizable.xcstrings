@@ -1130,13 +1130,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open the Logs window from the menu bar or press Command+L."
+            "value": "Enable Advanced mode in Settings -> General (or click Open Logs below), then open the Logs window from the menu bar or press Command+L."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz okno Logi z menu na pasku zadań lub naciśnij skrót Command+L."
+            "value": "Włącz Tryb zaawansowany w Ustawienia -> Ogólne (lub kliknij Otwórz logi poniżej), a następnie otwórz okno Logi z paska menu lub skrótem Command+L."
           }
         }
       }
@@ -1626,13 +1626,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Return to PasswordMonitor Settings -> Notifications and click \"Test notification\" to verify delivery."
+            "value": "Return to PasswordMonitor Settings -> Notifications (with Advanced mode enabled in General) and click \"Test notification\" to verify delivery."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wróć do ustawień PasswordMonitor -> Powiadomienia i kliknij „Testuj powiadomienie”, aby potwierdzić działanie."
+            "value": "Wróć do ustawień PasswordMonitor -> Powiadomienia (przy włączonym Trybie zaawansowanym w zakładce Ogólne) i kliknij „Testuj powiadomienie”, aby potwierdzić działanie."
           }
         }
       }
@@ -1706,13 +1706,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Review warning thresholds and quiet hours in PasswordMonitor Settings -> Notifications."
+            "value": "Review your warning threshold in Settings -> Notifications (enable Advanced mode in General to also inspect Quiet Hours and custom holiday options)."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprawdź progi ostrzeżeń i godziny ciszy w ustawieniach PasswordMonitor -> Powiadomienia."
+            "value": "Sprawdź próg ostrzeżeń w Ustawienia -> Powiadomienia (włącz Tryb zaawansowany w zakładce Ogólne, aby zobaczyć także Godziny ciszy i własne opcje kalendarza świąt)."
           }
         }
       }
@@ -1738,13 +1738,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use \"Test notification\" in Settings -> Notifications to ensure immediate banner delivery works properly."
+            "value": "Enable Advanced mode in Settings -> General, then use \"Test notification\" in Settings -> Notifications to verify immediate banner delivery."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Użyj opcji „Testuj powiadomienie” w Ustawienia -> Powiadomienia, aby sprawdzić bezpośrednie wyświetlanie banera."
+            "value": "Włącz Tryb zaawansowany w Ustawienia -> Ogólne, a następnie użyj opcji „Testuj powiadomienie” w Ustawienia -> Powiadomienia, aby sprawdzić wyświetlanie banera."
           }
         }
       }
@@ -2586,13 +2586,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Review Logs (Cmd+L) to inspect detailed HTTP error codes and network diagnostics."
+            "value": "Enable Advanced mode in Settings -> General (or click Open Logs below) and review Logs (Cmd+L) for detailed HTTP error codes and network diagnostics."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przejrzyj okno Logi (Cmd+L), aby sprawdzić szczegółowe kody błędów HTTP i diagnostykę sieciową."
+            "value": "Włącz Tryb zaawansowany w Ustawienia -> Ogólne (lub kliknij Otwórz logi poniżej) i przejrzyj Logi (Cmd+L), aby sprawdzić szczegółowe kody błędów HTTP i diagnostykę sieciową."
           }
         }
       }
@@ -5540,6 +5540,38 @@
         }
       }
     },
+    "settings_advanced_mode_subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Directory settings, Quiet Hours, custom holiday calendar, diagnostic logs, and maintenance tools."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odsłania ustawienia katalogu AD, godziny ciszy, własny kalendarz świąt, logi diagnostyczne i opcje serwisowe."
+          }
+        }
+      }
+    },
+    "settings_advanced_mode_toggle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced mode"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryb zaawansowany"
+          }
+        }
+      }
+    },
     "settings_auto_update_checks": {
       "localizations": {
         "en": {
@@ -6380,6 +6412,22 @@
         }
       }
     },
+    "settings_window_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienia"
+          }
+        }
+      }
+    },
     "settings_workday_custom_options": {
       "localizations": {
         "en": {
@@ -6504,22 +6552,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uwzględniaj weekendy i święta"
-          }
-        }
-      }
-    },
-    "settings_window_title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ustawienia"
           }
         }
       }

@@ -24,6 +24,7 @@ private enum SettingsKeys {
     static let quietHoursEnd = "quiet_hours_end"     // Format: "05:59"
     static let minimalLogging = "minimal_logging"
     static let automaticUpdateChecks = UpdateNotificationStateStore.automaticChecksEnabledKey
+    static let advancedModeEnabled = AppModeConfig.advancedModeKey
 }
 
 private enum LanguageAssistStatusKind {
@@ -154,6 +155,7 @@ struct SettingsView: View {
     @State private var selectedLanguageCode = "en"
     @State private var minimalLogging = true
     @State private var automaticUpdateChecks = true
+    @State private var advancedModeEnabled = AppModeConfig.defaultAdvancedMode
     @State private var languageAssistText = ""
     @State private var aiDetectInProgress = false
     @State private var aiRetryInProgress = false
@@ -194,6 +196,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKeys.quietHoursEnd) private var storedQuietHoursEnd = "05:59"
     @AppStorage(SettingsKeys.minimalLogging) private var storedMinimalLogging = true
     @AppStorage(SettingsKeys.automaticUpdateChecks) private var storedAutomaticUpdateChecks = true
+    @AppStorage(SettingsKeys.advancedModeEnabled) private var storedAdvancedModeEnabled = AppModeConfig.defaultAdvancedMode
     var body: some View {
         ZStack {
             VStack(spacing: PMLayout.noSpacing) {
@@ -276,9 +279,14 @@ struct SettingsView: View {
         }
     }
 
+    private var visibleTabs: [SettingsTab] {
+        let allowedIDs = Set(AppModeConfig.visibleSettingsSectionIDs(advancedModeEnabled: advancedModeEnabled))
+        return SettingsTab.allCases.filter { allowedIDs.contains($0.rawValue) }
+    }
+
     private var settingsSidebar: some View {
         VStack(spacing: PMLayout.settingsSidebarSpacing) {
-            ForEach(SettingsTab.allCases) { tab in
+            ForEach(visibleTabs) { tab in
                 SettingsSidebarButton(
                     tab: tab,
                     title: LanguageSettings.localizedString(tab.titleKey),
@@ -297,6 +305,11 @@ struct SettingsView: View {
         .frame(width: PMLayout.settingsSidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(PMTheme.fieldBackground.opacity(PMTheme.sidebarRailFillOpacity))
+        .onChange(of: advancedModeEnabled) { _, _ in
+            if !visibleTabs.contains(selectedTab) {
+                selectedTab = .general
+            }
+        }
     }
 
     @ViewBuilder
@@ -359,11 +372,81 @@ struct SettingsView: View {
                 }
                 .pmButton(role: .secondary, size: .compact)
             }
+
+            Divider()
+
+            Toggle(isOn: $advancedModeEnabled) {
+                VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
+                    Text(LanguageSettings.localizedString("settings_advanced_mode_toggle"))
+                    Text(LanguageSettings.localizedString("settings_advanced_mode_subtitle"))
+                        .font(.caption)
+                        .foregroundColor(PMTheme.textSecondary)
+                        .pmMultilineText()
+                }
+            }
         }
     }
 
     private var notificationsCard: some View {
         settingsCard(LanguageSettings.localizedString("settings_section_notifications")) {
+            settingsRow(LanguageSettings.localizedString("settings_warning_threshold")) {
+                TextField("", value: $warningThreshold, format: .number)
+                    .frame(width: PMLayout.settingsNumberFieldWidth)
+                    .textFieldStyle(.roundedBorder)
+                    .onChange(of: warningThreshold) { _, newValue in
+                        if newValue < 1 { warningThreshold = 1 }
+                        if newValue > maxPasswordAge {
+                            warningThreshold = maxPasswordAge
+                        }
+                    }
+            }
+
+            Toggle(isOn: $workdayShiftEnabled) {
+                VStack(alignment: .leading, spacing: PMLayout.microSpacing) {
+                    Text(LanguageSettings.localizedString("settings_workday_shift_toggle"))
+                    Text(LanguageSettings.localizedString("settings_workday_shift_subtitle"))
+                        .font(.caption)
+                        .foregroundColor(PMTheme.textSecondary)
+                        .pmMultilineText()
+                }
+            }
+
+            if advancedModeEnabled && workdayShiftEnabled {
+                DisclosureGroup(
+                    LanguageSettings.localizedString("settings_workday_custom_options"),
+                    isExpanded: $isWorkdayOptionsExpanded
+                ) {
+                    VStack(alignment: .leading, spacing: PMLayout.controlSpacing) {
+                        settingsRow(LanguageSettings.localizedString("settings_workday_region_label")) {
+                            Picker("", selection: $workdayHolidayRegion) {
+                                ForEach(HolidayRegion.allCases) { region in
+                                    Text(holidayRegionDisplayName(region))
+                                        .tag(region.rawValue)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: PMLayout.settingsHolidayRegionPickerWidth)
+                        }
+
+                        settingsRow(LanguageSettings.localizedString("settings_workday_extra_buffer_label")) {
+                            Stepper(value: $workdayExtraBuffer, in: 0...5) {
+                                Text("\(workdayExtraBuffer)")
+                                    .monospacedDigit()
+                            }
+                        }
+
+                        Text(LanguageSettings.localizedString("settings_workday_extra_buffer_footnote"))
+                            .font(.caption)
+                            .foregroundColor(PMTheme.textSecondary)
+                            .pmMultilineText()
+                    }
+                    .padding(.top, PMLayout.tightSpacing)
+                }
+                .font(.subheadline)
+            }
+
+            Divider()
+
             DatePicker(selection: $notificationDate, displayedComponents: .hourAndMinute) {
                 Text(LanguageSettings.localizedString("settings_notification_time"))
             }
@@ -376,42 +459,46 @@ struct SettingsView: View {
                 .foregroundColor(PMTheme.textSecondary)
                 .pmMultilineText()
 
-            PMAdaptiveActionRow(spacing: PMLayout.sectionSpacing + PMLayout.microSpacing) {
-                DatePicker(selection: $quietHoursStartDate, displayedComponents: .hourAndMinute) {
-                    Text(LanguageSettings.localizedString("settings_quiet_hours_start"))
-                        .pmMultilineText()
-                }
-                .onChange(of: quietHoursStartDate) { _, newValue in
-                    quietHoursStartString = dateToTimeString(newValue) ?? "18:01"
+            if advancedModeEnabled {
+                PMAdaptiveActionRow(spacing: PMLayout.sectionSpacing + PMLayout.microSpacing) {
+                    DatePicker(selection: $quietHoursStartDate, displayedComponents: .hourAndMinute) {
+                        Text(LanguageSettings.localizedString("settings_quiet_hours_start"))
+                            .pmMultilineText()
+                    }
+                    .onChange(of: quietHoursStartDate) { _, newValue in
+                        quietHoursStartString = dateToTimeString(newValue) ?? "18:01"
+                    }
+
+                    DatePicker(selection: $quietHoursEndDate, displayedComponents: .hourAndMinute) {
+                        Text(LanguageSettings.localizedString("settings_quiet_hours_end"))
+                            .pmMultilineText()
+                    }
+                    .onChange(of: quietHoursEndDate) { _, newValue in
+                        quietHoursEndString = dateToTimeString(newValue) ?? "05:59"
+                    }
                 }
 
-                DatePicker(selection: $quietHoursEndDate, displayedComponents: .hourAndMinute) {
-                    Text(LanguageSettings.localizedString("settings_quiet_hours_end"))
-                        .pmMultilineText()
-                }
-                .onChange(of: quietHoursEndDate) { _, newValue in
-                    quietHoursEndString = dateToTimeString(newValue) ?? "05:59"
-                }
+                Text(LanguageSettings.localizedString("settings_quiet_hours_footnote"))
+                    .font(.caption)
+                    .foregroundColor(PMTheme.textSecondary)
+                    .pmMultilineText()
             }
 
-            Text(LanguageSettings.localizedString("settings_quiet_hours_footnote"))
-                .font(.caption)
-                .foregroundColor(PMTheme.textSecondary)
-                .pmMultilineText()
-
             PMAdaptiveActionRow(spacing: PMLayout.compactSpacing) {
-                #if DEBUG
-                Button(LanguageSettings.localizedString("settings_force_helper_refresh")) {
-                    forceHelperRefresh()
-                }
-                .pmButton()
-                #endif
+                if advancedModeEnabled {
+                    #if DEBUG
+                    Button(LanguageSettings.localizedString("settings_force_helper_refresh")) {
+                        forceHelperRefresh()
+                    }
+                    .pmButton()
+                    #endif
 
-                Button(LanguageSettings.localizedString("menu_test_notification")) {
-                    let testDate = Date().addingTimeInterval(23 * 3600)
-                    NotificationManager.shared.showTestNotification(expirationDate: testDate)
+                    Button(LanguageSettings.localizedString("menu_test_notification")) {
+                        let testDate = Date().addingTimeInterval(23 * 3600)
+                        NotificationManager.shared.showTestNotification(expirationDate: testDate)
+                    }
+                    .pmButton()
                 }
-                .pmButton()
 
                 Button(LanguageSettings.localizedString("troubleshooting_notifications_link")) {
                     openHelp(destination: .topic(helperStatus != .enabled ? .backgroundHelperDisabled : .notificationsSuppressedBySchedule))
@@ -452,64 +539,6 @@ struct SettingsView: View {
                         if newValue < 1 { maxPasswordAge = 1 }
                         if newValue > 365 { maxPasswordAge = 365 }
                     }
-            }
-
-            settingsRow(LanguageSettings.localizedString("settings_warning_threshold")) {
-                TextField("", value: $warningThreshold, format: .number)
-                    .frame(width: PMLayout.settingsNumberFieldWidth)
-                    .textFieldStyle(.roundedBorder)
-                    .onChange(of: warningThreshold) { _, newValue in
-                        if newValue < 1 { warningThreshold = 1 }
-                        if newValue > maxPasswordAge {
-                            warningThreshold = maxPasswordAge
-                        }
-                    }
-            }
-
-            Divider()
-
-            Toggle(isOn: $workdayShiftEnabled) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(LanguageSettings.localizedString("settings_workday_shift_toggle"))
-                    Text(LanguageSettings.localizedString("settings_workday_shift_subtitle"))
-                        .font(.caption)
-                        .foregroundColor(PMTheme.textSecondary)
-                        .pmMultilineText()
-                }
-            }
-
-            if workdayShiftEnabled {
-                DisclosureGroup(
-                    LanguageSettings.localizedString("settings_workday_custom_options"),
-                    isExpanded: $isWorkdayOptionsExpanded
-                ) {
-                    VStack(alignment: .leading, spacing: PMLayout.controlSpacing) {
-                        settingsRow(LanguageSettings.localizedString("settings_workday_region_label")) {
-                            Picker("", selection: $workdayHolidayRegion) {
-                                ForEach(HolidayRegion.allCases) { region in
-                                    Text(holidayRegionDisplayName(region))
-                                        .tag(region.rawValue)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 190)
-                        }
-
-                        settingsRow(LanguageSettings.localizedString("settings_workday_extra_buffer_label")) {
-                            Stepper(value: $workdayExtraBuffer, in: 0...5) {
-                                Text("\(workdayExtraBuffer)")
-                                    .monospacedDigit()
-                            }
-                        }
-
-                        Text(LanguageSettings.localizedString("settings_workday_extra_buffer_footnote"))
-                            .font(.caption)
-                            .foregroundColor(PMTheme.textSecondary)
-                            .pmMultilineText()
-                    }
-                    .padding(.top, PMLayout.tightSpacing)
-                }
-                .font(.subheadline)
             }
         }
     }
@@ -831,6 +860,7 @@ struct SettingsView: View {
             || selectedLanguageCode != languageSettings.selectedLanguageCode
             || minimalLogging != storedMinimalLogging
             || automaticUpdateChecks != storedAutomaticUpdateChecks
+            || advancedModeEnabled != storedAdvancedModeEnabled
     }
 
     // MARK: - Helpers
@@ -913,6 +943,10 @@ struct SettingsView: View {
         selectedLanguageCode = languageSettings.selectedLanguageCode
         minimalLogging = storedMinimalLogging
         automaticUpdateChecks = storedAutomaticUpdateChecks
+        advancedModeEnabled = storedAdvancedModeEnabled
+        if !visibleTabs.contains(selectedTab) {
+            selectedTab = .general
+        }
         refreshPendingRetryCount()
 
         // Helper service status
@@ -1602,6 +1636,9 @@ struct SettingsView: View {
         if storedAutomaticUpdateChecks != automaticUpdateChecks {
             changes.append("update_automatic_checks_enabled: \(storedAutomaticUpdateChecks) → \(automaticUpdateChecks)")
         }
+        if storedAdvancedModeEnabled != advancedModeEnabled {
+            changes.append("advanced_mode_enabled: \(storedAdvancedModeEnabled) → \(advancedModeEnabled)")
+        }
         if languageSettings.selectedLanguageCode != selectedLanguageCode {
             changes.append("appLanguage: \(languageSettings.selectedLanguageCode) → \(selectedLanguageCode)")
         }
@@ -1621,6 +1658,7 @@ struct SettingsView: View {
         storedQuietHoursEnd = quietHoursEndString
         storedMinimalLogging = minimalLogging
         storedAutomaticUpdateChecks = automaticUpdateChecks
+        storedAdvancedModeEnabled = advancedModeEnabled
         PMUpdateMonitor.shared.setAutomaticChecksEnabled(automaticUpdateChecks)
 
         // Mirror do shared suite — helper czyta z "popo.PasswordMonitor" w syncSharedSettings.
@@ -1636,6 +1674,7 @@ struct SettingsView: View {
             sharedDefaults.set(quietHoursEndString, forKey: SettingsKeys.quietHoursEnd)
             sharedDefaults.set(minimalLogging, forKey: SettingsKeys.minimalLogging)
             sharedDefaults.set(automaticUpdateChecks, forKey: SettingsKeys.automaticUpdateChecks)
+            sharedDefaults.set(advancedModeEnabled, forKey: SettingsKeys.advancedModeEnabled)
             sharedDefaults.set(selectedLanguageCode, forKey: "appLanguage")
         }
 
@@ -1683,6 +1722,7 @@ struct SettingsView: View {
         storedQuietHoursEnd = "05:59"
         storedMinimalLogging = true
         storedAutomaticUpdateChecks = true
+        storedAdvancedModeEnabled = AppModeConfig.defaultAdvancedMode
         PMUpdateMonitor.shared.setAutomaticChecksEnabled(true)
 
         languageSettings.selectedLanguageCode = "en"
@@ -1699,6 +1739,7 @@ struct SettingsView: View {
             sharedDefaults.set("05:59", forKey: SettingsKeys.quietHoursEnd)
             sharedDefaults.set(true, forKey: SettingsKeys.minimalLogging)
             sharedDefaults.set(true, forKey: SettingsKeys.automaticUpdateChecks)
+            sharedDefaults.set(AppModeConfig.defaultAdvancedMode, forKey: SettingsKeys.advancedModeEnabled)
             sharedDefaults.set("en", forKey: "appLanguage")
         }
         Logger.shared.log("Settings reset to defaults")

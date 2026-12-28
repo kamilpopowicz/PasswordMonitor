@@ -23,6 +23,7 @@ struct MenuBarView: View {
     @ObservedObject private var notificationManager = NotificationManager.shared
     @ObservedObject private var updateMonitor = PMUpdateMonitor.shared
     @AppStorage("warning_threshold") private var warningThreshold = 7
+    @AppStorage(AppModeConfig.advancedModeKey) private var advancedModeEnabled = AppModeConfig.defaultAdvancedMode
     @AppStorage(WorkdayAlertConfig.enabledKey) private var workdayShiftEnabled = WorkdayAlertConfig.defaultEnabled
     @AppStorage(WorkdayAlertConfig.regionKey) private var workdayHolidayRegion = WorkdayAlertConfig.defaultRegion.rawValue
     @AppStorage(WorkdayAlertConfig.extraBufferKey) private var workdayExtraBuffer = WorkdayAlertConfig.defaultExtraWorkdayBuffer
@@ -100,18 +101,30 @@ struct MenuBarView: View {
             VStack(spacing: PMLayout.compactSpacing) {
                 helperStatusRow
 
-                HStack(spacing: PMLayout.compactSpacing) {
-                    menuButton(LanguageSettings.localizedString("menu_settings")) {
-                        presentWindow(id: AppWindowID.settings)
+                if advancedModeEnabled {
+                    HStack(spacing: PMLayout.compactSpacing) {
+                        menuButton(LanguageSettings.localizedString("menu_settings")) {
+                            presentWindow(id: AppWindowID.settings)
+                        }
+
+                        menuButton(LanguageSettings.localizedString("menu_logs")) {
+                            presentWindow(id: AppWindowID.logs)
+                        }
                     }
 
-                    menuButton(LanguageSettings.localizedString("menu_logs")) {
-                        presentWindow(id: AppWindowID.logs)
+                    menuButton(LanguageSettings.localizedString("menu_help_faq"), role: .ghost) {
+                        openHelp(destination: .generalFAQ)
                     }
-                }
+                } else {
+                    HStack(spacing: PMLayout.compactSpacing) {
+                        menuButton(LanguageSettings.localizedString("menu_settings")) {
+                            presentWindow(id: AppWindowID.settings)
+                        }
 
-                menuButton(LanguageSettings.localizedString("menu_help_faq"), role: .ghost) {
-                    openHelp(destination: .generalFAQ)
+                        menuButton(LanguageSettings.localizedString("menu_help_faq")) {
+                            openHelp(destination: .generalFAQ)
+                        }
+                    }
                 }
             }
 

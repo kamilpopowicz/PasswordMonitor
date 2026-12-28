@@ -2414,4 +2414,39 @@ final class PasswordMonitorCoreTests: XCTestCase {
         XCTAssertEqual(probeCallCount, 0)
         XCTAssertEqual(manager.lastAssessment.destination, .topic(.machineNotBoundToDomain))
     }
+
+    // MARK: - Simple / Advanced Mode Config Tests
+
+    func testAppModeConfigDefaultsToSimpleModeWhenUnset() {
+        let suiteName = "PasswordMonitorCoreTests.AppMode.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        XCTAssertEqual(AppModeConfig.advancedModeKey, "advanced_mode_enabled")
+        XCTAssertFalse(AppModeConfig.defaultAdvancedMode)
+        XCTAssertFalse(AppModeConfig.isAdvancedModeEnabled(in: defaults))
+    }
+
+    func testAppModeConfigReadsPersistedAdvancedModeFlag() {
+        let suiteName = "PasswordMonitorCoreTests.AppMode.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        defaults.set(true, forKey: AppModeConfig.advancedModeKey)
+        XCTAssertTrue(AppModeConfig.isAdvancedModeEnabled(in: defaults))
+
+        defaults.set(false, forKey: AppModeConfig.advancedModeKey)
+        XCTAssertFalse(AppModeConfig.isAdvancedModeEnabled(in: defaults))
+    }
+
+    func testAppModeConfigVisibleSettingsSectionsMatchMode() {
+        XCTAssertEqual(
+            AppModeConfig.visibleSettingsSectionIDs(advancedModeEnabled: false),
+            ["general", "notifications"]
+        )
+        XCTAssertEqual(
+            AppModeConfig.visibleSettingsSectionIDs(advancedModeEnabled: true),
+            ["general", "notifications", "directory", "advanced"]
+        )
+    }
 }
