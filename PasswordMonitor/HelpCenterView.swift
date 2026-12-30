@@ -13,7 +13,6 @@ struct HelpCenterView: View {
     @EnvironmentObject private var helpRouter: HelpRouter
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var languageSettings: LanguageSettings
-    @Environment(\.openWindow) private var openWindow
 
     @State private var searchText: String = ""
     @State private var expandedTopics: Set<TroubleshootingTopicID> = []
@@ -370,7 +369,7 @@ struct HelpCenterView: View {
             ForEach(actions, id: \.self) { action in
                 Button {
                     action.perform(
-                        openWindow: { id in openWindow(id: id) },
+                        openWindow: nil,
                         appState: appState
                     )
                 } label: {

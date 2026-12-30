@@ -62,6 +62,7 @@
 ### Pomocnik w tle, ustawienia Active Directory i powiadomienia
 
 - Lekki proces pomocniczy zarejestrowany przez nowoczesne `SMAppService` (`popo.PasswordMonitorHelperApp`), wykonujący sprawdzanie przy logowaniu, wybudzeniu komputera, co godzinę oraz o skonfigurowanej godzinie powiadomienia.
+- **Tryb prosty i zaawansowany**: Aplikacja domyślnie startuje w przejrzystym trybie prostym (zakładki Ogólne i Powiadomienia, przyciski `Ustawienia` i `Pomoc i FAQ` w pasku menu), a przełącznik **Tryb zaawansowany** w ustawieniach Ogólnych odsłania ustawienia katalogu AD, godziny ciszy, własny kalendarz świąt, logi diagnostyczne (`⌘L`) oraz opcje serwisowe.
 - Automatyczny odczyt powiązanej domeny Active Directory (tylko do odczytu) wraz z konfiguracją maksymalnego wieku hasła i progu ostrzeżenia (domyślnie 7 dni).
 - Konfigurowalna godzina dziennego alertu, **Godziny ciszy** (pomijają sprawdzanie w tle poza godzinami pracy, nie blokując zaplanowanego alertu), inteligentne tłumienie powiadomień podczas pracy z aplikacją oraz przycisk **Test powiadomienia**.
 

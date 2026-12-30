@@ -44,23 +44,24 @@ final class ThemeManager: ObservableObject {
         case .dark: return true
         case .light: return false
         case .auto:
-            let best = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) ?? .aqua
+            let best = NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) ?? .aqua
             return best == .darkAqua
         @unknown default:
             return false
         }
     }
 
-    private func applyAppearance() {
+    func applyAppearance() {
+        guard let app = NSApp else { return }
         switch mode {
         case .auto:
-            NSApp.appearance = nil
+            app.appearance = nil
         case .light:
-            NSApp.appearance = NSAppearance(named: .aqua)
+            app.appearance = NSAppearance(named: .aqua)
         case .dark:
-            NSApp.appearance = NSAppearance(named: .darkAqua)
+            app.appearance = NSAppearance(named: .darkAqua)
         @unknown default:
-            NSApp.appearance = nil
+            app.appearance = nil
         }
     }
 }

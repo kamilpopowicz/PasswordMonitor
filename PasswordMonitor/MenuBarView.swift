@@ -17,12 +17,14 @@ struct MenuBarView: View {
     @EnvironmentObject var themeManager: ThemeManager
     @EnvironmentObject var languageSettings: LanguageSettings
     @EnvironmentObject private var helpRouter: HelpRouter
-    @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
+
+    var onDismissPopover: (() -> Void)? = nil
 
     @ObservedObject private var notificationManager = NotificationManager.shared
     @ObservedObject private var updateMonitor = PMUpdateMonitor.shared
     @AppStorage("warning_threshold") private var warningThreshold = 7
+    @AppStorage(AppModeConfig.advancedModeKey) private var advancedModeEnabled = AppModeConfig.defaultAdvancedMode
     @AppStorage(WorkdayAlertConfig.enabledKey) private var workdayShiftEnabled = WorkdayAlertConfig.defaultEnabled
     @AppStorage(WorkdayAlertConfig.regionKey) private var workdayHolidayRegion = WorkdayAlertConfig.defaultRegion.rawValue
     @AppStorage(WorkdayAlertConfig.extraBufferKey) private var workdayExtraBuffer = WorkdayAlertConfig.defaultExtraWorkdayBuffer
@@ -69,7 +71,7 @@ struct MenuBarView: View {
                 if shouldPrioritizePasswordChange {
                     menuButton(LanguageSettings.localizedString("menu_change_password"), role: .primary) {
                         Logger.shared.logLocalized("log_menu_change_password_selected")
-                        dismiss()
+                        closePopover()
                         PasswordChangeHelper.requestPasswordChange()
                     }
                     .disabled(!canChangePasswordNow)
@@ -86,7 +88,7 @@ struct MenuBarView: View {
 
                     menuButton(LanguageSettings.localizedString("menu_change_password"), role: .secondary) {
                         Logger.shared.logLocalized("log_menu_change_password_selected")
-                        dismiss()
+                        closePopover()
                         PasswordChangeHelper.requestPasswordChange()
                     }
                     .disabled(!canChangePasswordNow)
@@ -100,18 +102,30 @@ struct MenuBarView: View {
             VStack(spacing: PMLayout.compactSpacing) {
                 helperStatusRow
 
-                HStack(spacing: PMLayout.compactSpacing) {
-                    menuButton(LanguageSettings.localizedString("menu_settings")) {
-                        presentWindow(id: AppWindowID.settings)
+                if advancedModeEnabled {
+                    HStack(spacing: PMLayout.compactSpacing) {
+                        menuButton(LanguageSettings.localizedString("menu_settings")) {
+                            presentWindow(id: AppWindowID.settings)
+                        }
+
+                        menuButton(LanguageSettings.localizedString("menu_logs")) {
+                            presentWindow(id: AppWindowID.logs)
+                        }
                     }
 
-                    menuButton(LanguageSettings.localizedString("menu_logs")) {
-                        presentWindow(id: AppWindowID.logs)
+                    menuButton(LanguageSettings.localizedString("menu_help_faq"), role: .ghost) {
+                        openHelp(destination: .generalFAQ)
                     }
-                }
+                } else {
+                    HStack(spacing: PMLayout.compactSpacing) {
+                        menuButton(LanguageSettings.localizedString("menu_settings")) {
+                            presentWindow(id: AppWindowID.settings)
+                        }
 
-                menuButton(LanguageSettings.localizedString("menu_help_faq"), role: .ghost) {
-                    openHelp(destination: .generalFAQ)
+                        menuButton(LanguageSettings.localizedString("menu_help_faq")) {
+                            openHelp(destination: .generalFAQ)
+                        }
+                    }
                 }
             }
 
@@ -199,14 +213,12 @@ struct MenuBarView: View {
                     )
                 }
 
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: PMLayout.menuStatusProgressCornerRadius, style: .continuous)
-                            .fill(PMTheme.fieldStroke.opacity(PMTheme.progressTrackOpacity))
-                        RoundedRectangle(cornerRadius: PMLayout.menuStatusProgressCornerRadius, style: .continuous)
-                            .fill(statusColor)
-                            .frame(width: max(PMLayout.menuStatusProgressHeight, proxy.size.width * progress))
-                    }
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: PMLayout.menuStatusProgressCornerRadius, style: .continuous)
+                        .fill(PMTheme.fieldStroke.opacity(PMTheme.progressTrackOpacity))
+                    RoundedRectangle(cornerRadius: PMLayout.menuStatusProgressCornerRadius, style: .continuous)
+                        .fill(statusColor)
+                        .scaleEffect(x: max(0.03, min(1.0, progress)), y: 1.0, anchor: .leading)
                 }
                 .frame(height: PMLayout.menuStatusProgressHeight)
 
@@ -311,9 +323,16 @@ struct MenuBarView: View {
         presentWindow(id: AppWindowID.help)
     }
 
+    private func closePopover() {
+        if let onDismissPopover {
+            onDismissPopover()
+        } else {
+            dismiss()
+        }
+    }
+
     private func presentWindow(id: String) {
-        openWindow(id: id)
-        dismiss()
+        closePopover()
         appState.presentWindow(id: id)
     }
 
@@ -413,12 +432,12 @@ struct MenuBarView: View {
 
 class AppState: ObservableObject {
     @Published var launchAtLogin = false
+    var windowOpener: ((String) -> Void)?
     private var alertVisible = false
     private var alertObserver: Any?
     private var registeredWindows: [String: ObjectIdentifier] = [:]
 
     init() {
-        NSApp.setActivationPolicy(.accessory)
         alertObserver = NotificationCenter.default.addObserver(
             forName: .passwordAlertVisibilityChanged,
             object: nil,
@@ -450,6 +469,9 @@ class AppState: ObservableObject {
     }
 
     func presentWindow(id: String) {
+        if !NSApp.windows.contains(where: { $0.identifier?.rawValue == id }) {
+            windowOpener?(id)
+        }
         NSApp.setActivationPolicy(.regular)
         NSRunningApplication.current.activate(options: [.activateAllWindows])
         NSApp.activate(ignoringOtherApps: true)
@@ -475,7 +497,8 @@ class AppState: ObservableObject {
     }
 
     private func updateActivationPolicy() {
-        let hasOpenStandardWindow = NSApp.windows.contains { window in
+        guard let app = NSApp else { return }
+        let hasOpenStandardWindow = app.windows.contains { window in
             guard let id = window.identifier?.rawValue,
                   AppWindowID.standard.contains(id),
                   registeredWindows[id] == ObjectIdentifier(window) else {
@@ -483,12 +506,12 @@ class AppState: ObservableObject {
             }
             return window.isVisible || window.isMiniaturized
         }
-        let hasOpenPasswordChangeWindow = NSApp.windows.contains { window in
+        let hasOpenPasswordChangeWindow = app.windows.contains { window in
             window.identifier?.rawValue == AppWindowID.passwordChange
                 && (window.isVisible || window.isMiniaturized)
         }
         let shouldShowDock = hasOpenStandardWindow || hasOpenPasswordChangeWindow || alertVisible
-        NSApp.setActivationPolicy(shouldShowDock ? .regular : .accessory)
+        app.setActivationPolicy(shouldShowDock ? .regular : .accessory)
     }
 
     private func focusWindow(id: String, remainingAttempts: Int) {

@@ -9,7 +9,6 @@ import SwiftUI
 import PasswordMonitorCore
 
 struct UpdateCommandReceiver: View {
-    @Environment(\.openWindow) private var openWindow
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var updateRequestCenter: UpdateRequestCenter
     @ObservedObject private var updateMonitor = PMUpdateMonitor.shared
@@ -35,7 +34,6 @@ struct UpdateCommandReceiver: View {
     }
 
     private func startUpdateFlow() {
-        openWindow(id: AppWindowID.about)
         appState.presentWindow(id: AppWindowID.about)
         if updateMonitor.state.urgency == .critical {
             updateRequestCenter.requestCriticalUpdate()
@@ -46,7 +44,6 @@ struct UpdateCommandReceiver: View {
 }
 
 struct UpdateStatusOverlayModifier: ViewModifier {
-    @Environment(\.openWindow) private var openWindow
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var updateRequestCenter: UpdateRequestCenter
     @EnvironmentObject private var helpRouter: HelpRouter
@@ -67,7 +64,6 @@ struct UpdateStatusOverlayModifier: ViewModifier {
     }
 
     private func startUpdateFlow() {
-        openWindow(id: AppWindowID.about)
         appState.presentWindow(id: AppWindowID.about)
         if PMUpdateMonitor.shared.state.urgency == .critical {
             updateRequestCenter.requestCriticalUpdate()
@@ -81,7 +77,6 @@ struct UpdateStatusOverlayModifier: ViewModifier {
             forBackgroundUpdateErrorMessage: PMUpdateMonitor.shared.state.lastBackgroundError
         )
         helpRouter.prepareNavigation(to: destination)
-        openWindow(id: AppWindowID.help)
         appState.presentWindow(id: AppWindowID.help)
     }
 }

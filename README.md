@@ -62,6 +62,7 @@
 ### Background Helper, Active Directory & Notification Settings
 
 - Lightweight background agent registered via modern macOS `SMAppService` (`popo.PasswordMonitorHelperApp`) that runs automatic checks on user login, system wake, hourly cadence, and at your configured daily notification time.
+- **Simple & Advanced Mode**: Starts in a clean Simple mode (General + Notifications settings, `Settings` and `Help & FAQ` in the menu bar) and lets power users toggle **Advanced mode** in General settings to reveal Active Directory settings, Quiet Hours, custom holiday calendar options, diagnostic logs (`⌘L`), and maintenance tools.
 - Read-only bound Active Directory domain detection with configurable maximum password age and warning threshold (default: 7 days).
 - Configurable daily notification time, **Quiet Hours** (skips background checks overnight while still honoring the scheduled notification slot), smart alert suppression while the app is active, and a one-click **Test notification** action.
 

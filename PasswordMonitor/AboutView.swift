@@ -17,7 +17,6 @@ private enum AboutUpdateStatusKind {
 
 struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openWindow) private var openWindow
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var updateRequestCenter: UpdateRequestCenter
     @EnvironmentObject private var helpRouter: HelpRouter
@@ -265,13 +264,11 @@ struct AboutView: View {
     }
 
     private func presentWindow(id: String) {
-        openWindow(id: id)
         appState.presentWindow(id: id)
     }
 
     private func openHelp(destination: TroubleshootingDestination) {
         helpRouter.prepareNavigation(to: destination)
-        openWindow(id: AppWindowID.help)
         appState.presentWindow(id: AppWindowID.help)
     }
 

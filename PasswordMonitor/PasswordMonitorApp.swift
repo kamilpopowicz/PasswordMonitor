@@ -68,122 +68,38 @@ enum AppIconImageProvider {
 @main
 struct PasswordMonitorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @StateObject private var appState = AppState()
-    @StateObject private var languageSettings = LanguageSettings()
-    @StateObject private var themeManager = ThemeManager()
-    @StateObject private var updateRequestCenter = UpdateRequestCenter()
-    @StateObject private var helpRouter = HelpRouter()
+    @StateObject private var appState: AppState
+    @StateObject private var languageSettings: LanguageSettings
+    @StateObject private var themeManager: ThemeManager
+    @StateObject private var updateRequestCenter: UpdateRequestCenter
+    @StateObject private var helpRouter: HelpRouter
+
+    init() {
+        let appState = AppState()
+        let languageSettings = LanguageSettings()
+        let themeManager = ThemeManager()
+        let updateRequestCenter = UpdateRequestCenter()
+        let helpRouter = HelpRouter()
+
+        _appState = StateObject(wrappedValue: appState)
+        _languageSettings = StateObject(wrappedValue: languageSettings)
+        _themeManager = StateObject(wrappedValue: themeManager)
+        _updateRequestCenter = StateObject(wrappedValue: updateRequestCenter)
+        _helpRouter = StateObject(wrappedValue: helpRouter)
+
+        AppDelegate.registerPendingDependencies(
+            appState: appState,
+            languageSettings: languageSettings,
+            themeManager: themeManager,
+            updateRequestCenter: updateRequestCenter,
+            helpRouter: helpRouter
+        )
+    }
 
     var body: some Scene {
-        // Menu bar extra (macOS 13+)
-        MenuBarExtra {
-            MenuBarView()
-                .environmentObject(appState)
-                .environmentObject(themeManager)
-                .environmentObject(languageSettings)
-                .environmentObject(updateRequestCenter)
-                .environmentObject(helpRouter)
-                .environment(\.locale, languageSettings.locale)
-                .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
-                .pmThemeApplying(themeManager.isApplyingTheme)
-                .updateStatusOverlay()
-        } label: {
-            Image(nsImage: AppIconImageProvider.image(size: PMLayout.menuBarIconSize))
-                .renderingMode(.original)
-                .onAppear {
-                    appDelegate.configure(
-                        appState: appState,
-                        languageSettings: languageSettings,
-                        themeManager: themeManager,
-                        updateRequestCenter: updateRequestCenter,
-                        helpRouter: helpRouter
-                    )
-                }
+        Settings {
+            EmptyView()
         }
-        .menuBarExtraStyle(.window)
-
-        Window(LanguageSettings.localizedString("settings_window_title", languageCode: languageSettings.selectedLanguageCode), id: AppWindowID.settings) {
-            SettingsView()
-                .environmentObject(appState)
-                .environmentObject(themeManager)
-                .environmentObject(languageSettings)
-                .environmentObject(updateRequestCenter)
-                .environmentObject(helpRouter)
-                .environment(\.locale, languageSettings.locale)
-                .pmWindowMinSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
-                .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
-                .pmWindowBackground(reduced: themeManager.isApplyingTheme)
-                .pmThemeApplying(themeManager.isApplyingTheme)
-                .background(AppWindowLifecycleBridge(id: AppWindowID.settings, appState: appState))
-                .updateStatusOverlay()
-        }
-        .windowResizability(.automatic)
-
-        Window(LanguageSettings.localizedString("about_window_title", languageCode: languageSettings.selectedLanguageCode), id: AppWindowID.about) {
-            AboutView()
-                .environmentObject(appState)
-                .environmentObject(themeManager)
-                .environmentObject(languageSettings)
-                .environmentObject(updateRequestCenter)
-                .environmentObject(helpRouter)
-                .environment(\.locale, languageSettings.locale)
-                .pmWindowMinSize()
-                .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
-                .pmWindowBackground(reduced: themeManager.isApplyingTheme)
-                .pmThemeApplying(themeManager.isApplyingTheme)
-                .background(AppWindowLifecycleBridge(id: AppWindowID.about, appState: appState))
-                .updateStatusOverlay(allowsCriticalInteraction: true)
-        }
-        .windowResizability(.automatic)
-
-        Window(LanguageSettings.localizedString("logs_window_title", languageCode: languageSettings.selectedLanguageCode), id: AppWindowID.logs) {
-            LogsView()
-                .environmentObject(appState)
-                .environmentObject(themeManager)
-                .environmentObject(updateRequestCenter)
-                .environmentObject(helpRouter)
-                .environment(\.locale, languageSettings.locale)
-                .pmWindowMinSize()
-                .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
-                .pmWindowBackground(reduced: themeManager.isApplyingTheme)
-                .pmThemeApplying(themeManager.isApplyingTheme)
-                .background(AppWindowLifecycleBridge(id: AppWindowID.logs, appState: appState))
-                .updateStatusOverlay()
-        }
-        .windowResizability(.automatic)
-
-        Window(LanguageSettings.localizedString("ai_requirements_window_title", languageCode: languageSettings.selectedLanguageCode), id: AppWindowID.aiRequirements) {
-            AIRequirementsView()
-                .environmentObject(themeManager)
-                .environmentObject(updateRequestCenter)
-                .environmentObject(helpRouter)
-                .environment(\.locale, languageSettings.locale)
-                .pmWindowMinSize()
-                .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
-                .pmWindowBackground(reduced: themeManager.isApplyingTheme)
-                .pmThemeApplying(themeManager.isApplyingTheme)
-                .background(AppWindowLifecycleBridge(id: AppWindowID.aiRequirements, appState: appState))
-                .updateStatusOverlay()
-        }
-        .windowResizability(.automatic)
-
-        Window(LanguageSettings.localizedString("help_window_title", languageCode: languageSettings.selectedLanguageCode), id: AppWindowID.help) {
-            HelpCenterView()
-                .environmentObject(appState)
-                .environmentObject(themeManager)
-                .environmentObject(languageSettings)
-                .environmentObject(updateRequestCenter)
-                .environmentObject(helpRouter)
-                .environment(\.locale, languageSettings.locale)
-                .pmWindowMinSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
-                .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
-                .pmWindowBackground(reduced: themeManager.isApplyingTheme)
-                .pmThemeApplying(themeManager.isApplyingTheme)
-                .background(AppWindowLifecycleBridge(id: AppWindowID.help, appState: appState))
-                .updateStatusOverlay()
-        }
-        .windowResizability(.automatic)
-        
         // Skróty i menu
         .commands {
             AppCommands(
@@ -196,7 +112,7 @@ struct PasswordMonitorApp: App {
 }
 
 struct AppCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
+    @AppStorage(AppModeConfig.advancedModeKey) private var advancedModeEnabled = AppModeConfig.defaultAdvancedMode
     let appState: AppState
     let updateRequestCenter: UpdateRequestCenter
     let helpRouter: HelpRouter
@@ -208,10 +124,12 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut(",", modifiers: .command)
 
-            Button(LanguageSettings.localizedString("menu_logs")) {
-                presentWindow(id: AppWindowID.logs)
+            if advancedModeEnabled {
+                Button(LanguageSettings.localizedString("menu_logs")) {
+                    presentWindow(id: AppWindowID.logs)
+                }
+                .keyboardShortcut("l", modifiers: .command)
             }
-            .keyboardShortcut("l", modifiers: .command)
         }
 
         CommandGroup(replacing: .appInfo) {
@@ -235,7 +153,6 @@ struct AppCommands: Commands {
     }
 
     private func presentWindow(id: String) {
-        openWindow(id: id)
         appState.presentWindow(id: id)
     }
 }
@@ -327,11 +244,22 @@ private struct AppWindowLifecycleBridge: NSViewRepresentable {
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPopoverDelegate {
+    private struct PendingDependencies {
+        let appState: AppState
+        let languageSettings: LanguageSettings
+        let themeManager: ThemeManager
+        let updateRequestCenter: UpdateRequestCenter
+        let helpRouter: HelpRouter
+    }
+
+    @MainActor private static var pendingDependencies: PendingDependencies?
+
     private let passwordChangeWindowIdentifier = NSUserInterfaceItemIdentifier(AppWindowID.passwordChange)
     private var passwordChangeWindow: NSWindow?
-    private var manualAboutWindow: NSWindow?
-    private var manualHelpWindow: NSWindow?
+    private var managedWindows: [String: NSWindow] = [:]
+    private var statusItem: NSStatusItem?
+    private var menuBarPopover: NSPopover?
     private weak var helpRouter: HelpRouter?
     private var passwordChangeLocalObserver: NSObjectProtocol?
     private var passwordChangeDistributedObserver: NSObjectProtocol?
@@ -339,6 +267,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var languageSettings: LanguageSettings?
     private var themeManager: ThemeManager?
     private var updateRequestCenter: UpdateRequestCenter?
+
+    @MainActor
+    static func registerPendingDependencies(
+        appState: AppState,
+        languageSettings: LanguageSettings,
+        themeManager: ThemeManager,
+        updateRequestCenter: UpdateRequestCenter,
+        helpRouter: HelpRouter
+    ) {
+        pendingDependencies = PendingDependencies(
+            appState: appState,
+            languageSettings: languageSettings,
+            themeManager: themeManager,
+            updateRequestCenter: updateRequestCenter,
+            helpRouter: helpRouter
+        )
+    }
 
     @MainActor
     func configure(
@@ -353,15 +298,32 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         self.themeManager = themeManager
         self.updateRequestCenter = updateRequestCenter
         self.helpRouter = helpRouter
-        helpRouter.onOpenHelpWindow = { [weak self] in
-            self?.presentHelpWindow()
+        appState.windowOpener = { [weak self] id in
+            self?.presentStandardWindow(id: id)
         }
+        helpRouter.onOpenHelpWindow = { [weak self] in
+            self?.presentStandardWindow(id: AppWindowID.help)
+        }
+        themeManager.applyAppearance()
+        setupStatusBarItem()
         consumePendingUpdateInstallRequestIfPossible()
     }
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
         Logger.shared.logLocalized("log_app_launched")
         logLoadedSettingsSnapshot()
+
+        if let deps = Self.pendingDependencies {
+            Self.pendingDependencies = nil
+            configure(
+                appState: deps.appState,
+                languageSettings: deps.languageSettings,
+                themeManager: deps.themeManager,
+                updateRequestCenter: deps.updateRequestCenter,
+                helpRouter: deps.helpRouter
+            )
+        }
 
         PMUpdateSystemNotifier.shared.configureCategories()
         UNUserNotificationCenter.current().delegate = self
@@ -383,6 +345,98 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             )
         }
         
+    }
+
+    @MainActor
+    private func setupStatusBarItem() {
+        guard statusItem == nil else { return }
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            let icon = AppIconImageProvider.image(size: PMLayout.menuBarIconSize)
+            icon.isTemplate = false
+            button.image = icon
+            button.target = self
+            button.action = #selector(toggleMenuBarPopover(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.setAccessibilityLabel("PasswordMonitor")
+        }
+        statusItem = item
+    }
+
+    @MainActor
+    @objc private func toggleMenuBarPopover(_ sender: AnyObject?) {
+        if let popover = menuBarPopover, popover.isShown {
+            closeMenuBarPopover()
+            return
+        }
+
+        guard let button = statusItem?.button,
+              let rootView = makeMenuBarRootView() else {
+            return
+        }
+
+        let popover = menuBarPopover ?? NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.delegate = self
+
+        let controller = NSHostingController(rootView: rootView)
+        controller.sizingOptions = .intrinsicContentSize
+        popover.contentViewController = controller
+        menuBarPopover = popover
+
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    @MainActor
+    private func closeMenuBarPopover() {
+        menuBarPopover?.performClose(nil)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        menuBarPopover?.contentViewController = nil
+    }
+
+    @MainActor
+    private func makeMenuBarRootView() -> AnyView? {
+        guard let appState, let languageSettings, let themeManager, let updateRequestCenter, let helpRouter else {
+            return nil
+        }
+
+        let view = MenuBarView(onDismissPopover: { [weak self] in
+            self?.closeMenuBarPopover()
+        })
+        .environmentObject(appState)
+        .environmentObject(themeManager)
+        .environmentObject(languageSettings)
+        .environmentObject(updateRequestCenter)
+        .environmentObject(helpRouter)
+        .environment(\.locale, languageSettings.locale)
+        .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
+        .pmThemeApplying(themeManager.isApplyingTheme)
+        .updateStatusOverlay(
+            startUpdateFlow: { [weak self] in
+                self?.closeMenuBarPopover()
+                self?.presentAboutWindowForUpdate()
+            },
+            onOpenTroubleshooting: { [weak self] in
+                self?.closeMenuBarPopover()
+                self?.openUpdateTroubleshooting()
+            }
+        )
+        .applyPreferredColorScheme(PMTheme.preferredColorSchemeFromDefaults)
+
+        return AnyView(view)
+    }
+
+    @MainActor
+    private func openUpdateTroubleshooting() {
+        let destination = TroubleshootingClassifier.destination(
+            forBackgroundUpdateErrorMessage: PMUpdateMonitor.shared.state.lastBackgroundError
+        )
+        helpRouter?.open(destination: destination)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -554,14 +608,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        if notification.object as? NSWindow === passwordChangeWindow {
-            passwordChangeWindow = nil
-        }
-        if notification.object as? NSWindow === manualAboutWindow {
-            manualAboutWindow = nil
-        }
-        if notification.object as? NSWindow === manualHelpWindow {
-            manualHelpWindow = nil
+        if let closedWindow = notification.object as? NSWindow {
+            if closedWindow === passwordChangeWindow {
+                passwordChangeWindow = nil
+            }
+            if let windowID = closedWindow.identifier?.rawValue,
+               managedWindows[windowID] === closedWindow {
+                managedWindows.removeValue(forKey: windowID)
+            }
         }
         hideDockWhenNoAppWindowIsOpen()
     }
@@ -584,61 +638,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else {
             updateRequestCenter?.requestStartDetectedUpdate()
         }
-        presentAboutWindow()
-    }
-
-    @MainActor
-    private func presentAboutWindow() {
-        if let window = existingWindow(id: AppWindowID.about) {
-            appState?.presentWindow(id: AppWindowID.about)
-            window.makeKeyAndOrderFront(nil)
-            return
-        }
-        guard let appState, let languageSettings, let themeManager, let updateRequestCenter, let helpRouter else {
-            PMUpdateMonitor.shared.setPendingInstallRequest()
-            return
-        }
-
-        let content = AboutView()
-            .environmentObject(appState)
-            .environmentObject(themeManager)
-            .environmentObject(languageSettings)
-            .environmentObject(updateRequestCenter)
-            .environmentObject(helpRouter)
-            .environment(\.locale, languageSettings.locale)
-            .pmWindowMinSize()
-            .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
-            .pmWindowBackground(reduced: themeManager.isApplyingTheme)
-            .pmThemeApplying(themeManager.isApplyingTheme)
-            .updateStatusOverlay(
-                allowsCriticalInteraction: true,
-                startUpdateFlow: { [weak self] in
-                    self?.presentAboutWindowForUpdate()
-                }
-            )
-            .background(AppWindowLifecycleBridge(id: AppWindowID.about, appState: appState))
-
-        let window = NSWindow(
-            contentRect: NSRect(
-                origin: .zero,
-                size: NSSize(width: PMLayout.windowMinWidth, height: PMLayout.windowMinHeight)
-            ),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = LanguageSettings.localizedString("about_window_title")
-        window.identifier = NSUserInterfaceItemIdentifier(AppWindowID.about)
-        window.titlebarAppearsTransparent = true
-        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        window.contentViewController = NSHostingController(rootView: content)
-        window.minSize = NSSize(width: PMLayout.windowMinWidth, height: PMLayout.windowMinHeight)
-        window.isReleasedWhenClosed = false
-        window.delegate = self
-        window.center()
-        manualAboutWindow = window
-        appState.registerWindow(window, id: AppWindowID.about)
-        appState.presentWindow(id: AppWindowID.about)
+        presentStandardWindow(id: AppWindowID.about)
     }
 
     @MainActor
@@ -647,51 +647,142 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @MainActor
-    private func presentHelpWindow() {
-        if let window = existingWindow(id: AppWindowID.help) {
-            appState?.presentWindow(id: AppWindowID.help)
+    private func presentStandardWindow(id: String) {
+        if let window = existingWindow(id: id) {
+            appState?.presentWindow(id: id)
             window.makeKeyAndOrderFront(nil)
             return
         }
         guard let appState, let languageSettings, let themeManager, let updateRequestCenter, let helpRouter else {
+            if id == AppWindowID.about {
+                PMUpdateMonitor.shared.setPendingInstallRequest()
+            }
             return
         }
 
-        let content = HelpCenterView()
-            .environmentObject(appState)
-            .environmentObject(themeManager)
-            .environmentObject(languageSettings)
-            .environmentObject(updateRequestCenter)
-            .environmentObject(helpRouter)
-            .environment(\.locale, languageSettings.locale)
-            .pmWindowMinSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
-            .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
-            .pmWindowBackground(reduced: themeManager.isApplyingTheme)
-            .pmThemeApplying(themeManager.isApplyingTheme)
-            .background(AppWindowLifecycleBridge(id: AppWindowID.help, appState: appState))
-            .updateStatusOverlay()
+        let titleKey: String
+        let minSize: NSSize
+        let rootView: AnyView
+
+        switch id {
+        case AppWindowID.settings:
+            titleKey = "settings_window_title"
+            minSize = NSSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
+            rootView = AnyView(
+                SettingsView()
+                    .environmentObject(appState)
+                    .environmentObject(themeManager)
+                    .environmentObject(languageSettings)
+                    .environmentObject(updateRequestCenter)
+                    .environmentObject(helpRouter)
+                    .environment(\.locale, languageSettings.locale)
+                    .pmWindowMinSize(width: minSize.width, height: minSize.height)
+                    .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
+                    .pmWindowBackground(reduced: themeManager.isApplyingTheme)
+                    .pmThemeApplying(themeManager.isApplyingTheme)
+                    .background(AppWindowLifecycleBridge(id: id, appState: appState))
+                    .updateStatusOverlay()
+            )
+        case AppWindowID.about:
+            titleKey = "about_window_title"
+            minSize = NSSize(width: PMLayout.windowMinWidth, height: PMLayout.windowMinHeight)
+            rootView = AnyView(
+                AboutView()
+                    .environmentObject(appState)
+                    .environmentObject(themeManager)
+                    .environmentObject(languageSettings)
+                    .environmentObject(updateRequestCenter)
+                    .environmentObject(helpRouter)
+                    .environment(\.locale, languageSettings.locale)
+                    .pmWindowMinSize()
+                    .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
+                    .pmWindowBackground(reduced: themeManager.isApplyingTheme)
+                    .pmThemeApplying(themeManager.isApplyingTheme)
+                    .updateStatusOverlay(
+                        allowsCriticalInteraction: true,
+                        startUpdateFlow: { [weak self] in
+                            self?.presentAboutWindowForUpdate()
+                        },
+                        onOpenTroubleshooting: { [weak self] in
+                            self?.openUpdateTroubleshooting()
+                        }
+                    )
+                    .background(AppWindowLifecycleBridge(id: id, appState: appState))
+            )
+        case AppWindowID.logs:
+            titleKey = "logs_window_title"
+            minSize = NSSize(width: PMLayout.windowMinWidth, height: PMLayout.windowMinHeight)
+            rootView = AnyView(
+                LogsView()
+                    .environmentObject(appState)
+                    .environmentObject(themeManager)
+                    .environmentObject(updateRequestCenter)
+                    .environmentObject(helpRouter)
+                    .environment(\.locale, languageSettings.locale)
+                    .pmWindowMinSize()
+                    .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
+                    .pmWindowBackground(reduced: themeManager.isApplyingTheme)
+                    .pmThemeApplying(themeManager.isApplyingTheme)
+                    .background(AppWindowLifecycleBridge(id: id, appState: appState))
+                    .updateStatusOverlay()
+            )
+        case AppWindowID.aiRequirements:
+            titleKey = "ai_requirements_window_title"
+            minSize = NSSize(width: PMLayout.windowMinWidth, height: PMLayout.windowMinHeight)
+            rootView = AnyView(
+                AIRequirementsView()
+                    .environmentObject(appState)
+                    .environmentObject(themeManager)
+                    .environmentObject(updateRequestCenter)
+                    .environmentObject(helpRouter)
+                    .environment(\.locale, languageSettings.locale)
+                    .pmWindowMinSize()
+                    .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
+                    .pmWindowBackground(reduced: themeManager.isApplyingTheme)
+                    .pmThemeApplying(themeManager.isApplyingTheme)
+                    .background(AppWindowLifecycleBridge(id: id, appState: appState))
+                    .updateStatusOverlay()
+            )
+        case AppWindowID.help:
+            titleKey = "help_window_title"
+            minSize = NSSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
+            rootView = AnyView(
+                HelpCenterView()
+                    .environmentObject(appState)
+                    .environmentObject(themeManager)
+                    .environmentObject(languageSettings)
+                    .environmentObject(updateRequestCenter)
+                    .environmentObject(helpRouter)
+                    .environment(\.locale, languageSettings.locale)
+                    .pmWindowMinSize(width: minSize.width, height: minSize.height)
+                    .pmThemeTransitionOverlay(isActive: themeManager.isApplyingTheme)
+                    .pmWindowBackground(reduced: themeManager.isApplyingTheme)
+                    .pmThemeApplying(themeManager.isApplyingTheme)
+                    .background(AppWindowLifecycleBridge(id: id, appState: appState))
+                    .updateStatusOverlay()
+            )
+        default:
+            return
+        }
 
         let window = NSWindow(
-            contentRect: NSRect(
-                origin: .zero,
-                size: NSSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
-            ),
+            contentRect: NSRect(origin: .zero, size: minSize),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
-        window.title = LanguageSettings.localizedString("help_window_title", languageCode: languageSettings.selectedLanguageCode)
-        window.identifier = NSUserInterfaceItemIdentifier(AppWindowID.help)
+        window.title = LanguageSettings.localizedString(titleKey, languageCode: languageSettings.selectedLanguageCode)
+        window.identifier = NSUserInterfaceItemIdentifier(id)
         window.titlebarAppearsTransparent = true
         window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        window.contentViewController = NSHostingController(rootView: content)
-        window.minSize = NSSize(width: PMLayout.settingsWindowMinWidth, height: PMLayout.settingsWindowMinHeight)
+        window.contentViewController = NSHostingController(rootView: rootView)
+        window.minSize = minSize
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
-        manualHelpWindow = window
-        appState.registerWindow(window, id: AppWindowID.help)
-        appState.presentWindow(id: AppWindowID.help)
+        managedWindows[id] = window
+        appState.registerWindow(window, id: id)
+        appState.presentWindow(id: id)
     }
 
     private func existingWindow(id: String) -> NSWindow? {
@@ -801,6 +892,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             "quiet_hours_start=\(defaults.string(forKey: "quiet_hours_start") ?? "(default)")",
             "quiet_hours_end=\(defaults.string(forKey: "quiet_hours_end") ?? "(default)")",
             "minimal_logging=\(defaults.object(forKey: "minimal_logging") as? Bool ?? true)",
+            "advanced_mode_enabled=\(AppModeConfig.isAdvancedModeEnabled(in: defaults))",
             "appLanguage=\(defaults.string(forKey: "appLanguage") ?? "(default)")",
             "theme_mode=\(defaults.string(forKey: "theme_mode") ?? "(default)")"
         ]
