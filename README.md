@@ -36,7 +36,7 @@
 ### Expiry Monitoring, Modal Alerts & Weekend Guard
 
 - Live countdown displayed in days, and in hours/minutes when under 24 hours, together with the exact expiration date and day of the week.
-- **Weekend Guard**: If password expiration falls between Friday 16:00 and Monday 08:00, the weekday is highlighted in bold red so you can change your password before leaving work and avoid weekend or Monday morning lockouts.
+- **Weekend Guard & Holiday-Aware Thresholds**: If password expiration falls between Friday 16:00 and Monday 08:00, the weekday is highlighted in bold red. The warning threshold automatically shifts earlier to account for weekends and offline public holidays (`PL`, `DE`, `US`, `UK`, `EU` auto-detected from macOS locale, plus an optional custom extra workday buffer in Advanced mode) so you never get locked out over a long weekend.
 - Automatic AD node resolution maps the user's bound Active Directory domain and reads `SMBPasswordLastSet` directly via OpenDirectory.
 - Dedicated modal expiration alert with a live `HH:MM:SS` countdown, 3-hour snooze (safely overridden when the scheduled notification time arrives), and built-in step-by-step login keychain sync guidance.
 
@@ -67,9 +67,9 @@
 - Configurable daily notification time, **Quiet Hours** (skips background checks overnight while still honoring the scheduled notification slot), smart alert suppression while the app is active, and a one-click **Test notification** action.
 
 <p align="center">
-  <img src="docs/assets/en/settings-showcase.png" alt="Settings cards for Active Directory domain thresholds and Notifications with Quiet Hours" width="800" />
+  <img src="docs/assets/en/settings-showcase.png" alt="Settings in Simple Mode (General with Advanced mode toggle) and Advanced Mode (Notifications with holiday calendar and Quiet Hours)" width="800" />
   <br />
-  <sub><em>Active Directory and Notifications settings: automatic bound-domain detection, password age &amp; warning thresholds, daily alert time, and Quiet Hours.</em></sub>
+  <sub><em>Settings in Simple Mode (left: General with the Advanced mode toggle) and Advanced Mode (right: Notifications with weekend/holiday threshold shift, custom holiday region, and Quiet Hours).</em></sub>
 </p>
 
 ### Diagnostic Logs, Privacy & Native macOS Design
@@ -90,6 +90,12 @@
 - **Built-in Help & FAQ Window (`⌘?`)**: Searchable catalog of 17 troubleshooting topics across Domain & VPN, Password Change & Keychain, Notifications & Background Service, Updates, and General Support — with clear cause explanations, step-by-step instructions, quick actions, and copyable Terminal commands with safety notes.
 - **Contextual Troubleshooting Button**: When an issue is detected in the menu bar popover, password change dialog, Settings, or About/Update screens, a **Troubleshooting** action deep-links directly to the exact matching fix (or opens the full FAQ overview when multiple or unrecognized issues occur).
 - **Typed Diagnostics (Zero Log Scraping)**: Uses structured diagnostic assessments and failure-path-only probes (`odutil` node state + LDAP SRV reachability) to distinguish a disconnected VPN from a frozen macOS `opendirectoryd` session with zero overhead on healthy checks.
+
+<p align="center">
+  <img src="docs/assets/en/help-showcase.png" alt="In-app Help and Troubleshooting window showing matched opendirectoryd offline guide with copyable command and safety note" width="800" />
+  <br />
+  <sub><em>In-app Help &amp; FAQ window with search, category filters, contextual issue matching, copyable Terminal commands, and safety notes.</em></sub>
+</p>
 
 ### Cryptographically Verified Auto-Updater
 
@@ -189,7 +195,7 @@ When your Active Directory password is changed, macOS maintains a local `login.k
 <summary><strong>Where are application logs stored and how are diagnostic codes used?</strong></summary>
 
 - Application logs are written locally to:
-  `~/Library/Logs/PasswordMonitor/`
+  `~/.password_monitor.log`
 - Logs are created with owner-only access permissions (`chmod 0600`) and are never uploaded anywhere.
 - Password entries, raw secrets, and sensitive directory payloads are strictly omitted from logs. Failures produce stable diagnostic codes:
   - `PM-AD-001` – `PM-AD-005` / `PM-AD-TIMEOUT`: Active Directory binding, frozen `opendirectoryd` node, VPN/DC reachability, stale cache, or expired credentials

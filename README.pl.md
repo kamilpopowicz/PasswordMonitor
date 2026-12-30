@@ -36,7 +36,7 @@
 ### Monitorowanie wygasania, alerty modalne i Weekend Guard
 
 - Odliczanie na żywo prezentowane w dniach, a poniżej 24 godzin w godzinach i minutach, wraz z dokładną datą wygaśnięcia i nazwą dnia tygodnia.
-- **Weekend Guard**: Gdy wygaśnięcie hasła przypada między piątkiem 16:00 a poniedziałkiem 08:00, dzień tygodnia jest wyraźnie wyróżniony na czerwono, ostrzegając użytkownika przed blokadą konta w weekend lub w poniedziałek rano.
+- **Weekend Guard i kalendarz świąt**: Gdy wygaśnięcie hasła przypada między piątkiem 16:00 a poniedziałkiem 08:00, dzień tygodnia jest wyróżniony na czerwono. Próg ostrzeżenia automatycznie przesuwa się wcześniej z uwzględnieniem weekendów i wbudowanego kalendarza świąt państwowych offline (`PL`, `DE`, `US`, `UK`, `EU` wykrywany z ustawień macOS, plus opcjonalny bufor dni roboczych w Trybie zaawansowanym), chroniąc przed blokadą konta w długi weekend.
 - Automatyczne rozpoznawanie węzła Active Directory wiąże domenę użytkownika i odczytuje atrybut `SMBPasswordLastSet` bezpośrednio przez OpenDirectory.
 - Dedykowany modalny alert wygasania z zegarem `GG:MM:SS` na żywo, odłożeniem na 3 godziny (bezpiecznie nadpisywanym o zaplanowanej porze powiadomienia) oraz wbudowaną instrukcją synchronizacji pęku kluczy `logowanie`.
 
@@ -67,9 +67,9 @@
 - Konfigurowalna godzina dziennego alertu, **Godziny ciszy** (pomijają sprawdzanie w tle poza godzinami pracy, nie blokując zaplanowanego alertu), inteligentne tłumienie powiadomień podczas pracy z aplikacją oraz przycisk **Test powiadomienia**.
 
 <p align="center">
-  <img src="docs/assets/pl/settings-showcase.png" alt="Karty ustawień Active Directory oraz Powiadomień z konfiguracją godzin ciszy" width="800" />
+  <img src="docs/assets/pl/settings-showcase.png" alt="Ustawienia w trybie prostym (Ogólne z przełącznikiem Trybu zaawansowanego) i zaawansowanym (Powiadomienia z kalendarzem świąt i godzinami ciszy)" width="800" />
   <br />
-  <sub><em>Ustawienia Active Directory i Powiadomień: wykryta domena, wiek hasła i próg ostrzeżenia, godzina alertu oraz godziny ciszy.</em></sub>
+  <sub><em>Ustawienia w trybie prostym (po lewej: Ogólne z przełącznikiem Trybu zaawansowanego) oraz w trybie zaawansowanym (po prawej: Powiadomienia z ochroną weekendów/świąt, wyborem regionu i godzinami ciszy).</em></sub>
 </p>
 
 ### Logi diagnostyczne, prywatność i natywny design macOS
@@ -90,6 +90,12 @@
 - **Wbudowane okno Pomoc i FAQ (`⌘?`)**: Przeszukiwalny katalog 17 tematów z kategorii Domena i VPN, Zmiana hasła i pęk kluczy, Powiadomienia i usługa w tle, Aktualizacje oraz Ogólne — z wyjaśnieniem przyczyny, krokami naprawy, szybkimi akcjami oraz kopiowalnymi poleceniami Terminala wraz z informacją o bezpieczeństwie.
 - **Kontekstowy przycisk „Rozwiązywanie problemów”**: Gdy aplikacja wykryje błąd w pasku menu, oknie zmiany hasła, Ustawieniach lub oknie O aplikacji / aktualizacji, przycisk przekierowuje bezpośrednio do właściwej instrukcji naprawy (lub do ogólnego widoku FAQ, gdy aktywnych jest kilka problemów albo wzorzec jest nieznany).
 - **Typowana diagnostyka bez parsowania logów**: Zamiast przeszukiwać plik logów, aplikacja korzysta ze strukturalnej oceny diagnostycznej oraz lekkich sond uruchamianych wyłącznie na ścieżce błędu (`odutil` + osiągalność SRV LDAP), odróżniając brak VPN od zawieszonego systemowego daemona `opendirectoryd` bez narzutu w normalnej pracy.
+
+<p align="center">
+  <img src="docs/assets/pl/help-showcase.png" alt="Wbudowane okno Pomoc i FAQ z dopasowaną instrukcją naprawy zawieszonego opendirectoryd, poleceniem do skopiowania i informacją o bezpieczeństwie" width="800" />
+  <br />
+  <sub><em>Wbudowane okno Pomoc i FAQ z wyszukiwarką, filtrami kategorii, kontekstowym dopasowaniem problemu, kopiowalnymi poleceniami Terminala i notką bezpieczeństwa.</em></sub>
+</p>
 
 ### Kryptograficznie weryfikowany auto-updater
 
@@ -188,8 +194,8 @@ Po zmianie hasła w Active Directory lokalny plik pęku kluczy `login.keychain-d
 <details>
 <summary><strong>Gdzie zapisywane są logi aplikacji i co oznaczają kody diagnostyczne?</strong></summary>
 
-- Logi aplikacji są zapisywane wyłącznie lokalnie w katalogu:
-  `~/Library/Logs/PasswordMonitor/`
+- Logi aplikacji są zapisywane wyłącznie lokalnie w pliku:
+  `~/.password_monitor.log`
 - Dostęp do plików logów jest ograniczony wyłącznie do bieżącego użytkownika (`chmod 0600`) i logi nie są nigdzie wysyłane.
 - Wprowadzane hasła, sekrety i wrażliwe parametry komend domenowych są rygorystycznie pomijane w logach. Błędy operacji korzystają ze stałych kodów diagnostycznych:
   - `PM-AD-001` – `PM-AD-005` / `PM-AD-TIMEOUT`: Powiązanie z AD, zawieszony węzeł `opendirectoryd`, osiągalność VPN/DC, nieaktualny cache lub wygasłe poświadczenia

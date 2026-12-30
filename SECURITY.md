@@ -6,8 +6,8 @@ We provide security updates and patches for the current release branch.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.12.x  | :white_check_mark: Supported |
-| < 1.12  | :x: Unsupported |
+| 1.14.x  | :white_check_mark: Supported |
+| < 1.14  | :x: Unsupported |
 
 ## Reporting a Vulnerability
 
