@@ -248,11 +248,11 @@ public struct PMMenuBarPanelModifier: ViewModifier {
         content
             .padding(PMLayout.panelPadding)
             .frame(width: PMLayout.menuBarWidth, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
             .background(
                 Rectangle()
                     .fill(fillStyle)
                     .overlay(Rectangle().fill(highlightStyle))
-                    .ignoresSafeArea()
             )
             .tint(PMTheme.accent)
             .foregroundColor(PMTheme.textPrimary)

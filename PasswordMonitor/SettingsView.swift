@@ -134,7 +134,6 @@ struct SettingsView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openWindow) private var openWindow
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var languageSettings: LanguageSettings
     @EnvironmentObject var themeManager: ThemeManager
@@ -1227,12 +1226,10 @@ struct SettingsView: View {
 
     private func openHelp(destination: TroubleshootingDestination) {
         helpRouter.prepareNavigation(to: destination)
-        openWindow(id: AppWindowID.help)
         appState.presentWindow(id: AppWindowID.help)
     }
 
     private func presentWindow(id: String) {
-        openWindow(id: id)
         appState.presentWindow(id: id)
     }
 
